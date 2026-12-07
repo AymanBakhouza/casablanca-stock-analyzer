@@ -1,0 +1,58 @@
+[
+  {
+    "nombre_empresa": "Attijariwafa Bank",
+    "precio_final": 755.34,
+    "precio_inicial": 547.87,
+    "roi": 37.87,
+    "sector": "Banca",
+    "ticker": "ATW"
+  },
+  {
+    "nombre_empresa": "Banque Centrale Populaire",
+    "precio_final": 441.88,
+    "precio_inicial": 312.69,
+    "roi": 41.32,
+    "sector": "Banca",
+    "ticker": "BCP"
+  },
+  {
+    "nombre_empresa": "CIH Bank",
+    "precio_final": 262.5,
+    "precio_inicial": 346.19,
+    "roi": -24.17,
+    "sector": "Banca",
+    "ticker": "CIH"
+  },
+  {
+    "nombre_empresa": "Maroc Telecom",
+    "precio_final": 127.26,
+    "precio_inicial": 128.76,
+    "roi": -1.16,
+    "sector": "Telecomunicaciones",
+    "ticker": "IAM"
+  },
+  {
+    "nombre_empresa": "Label Vie",
+    "precio_final": 4419.16,
+    "precio_inicial": 4765.95,
+    "roi": -7.28,
+    "sector": "Distribución",
+    "ticker": "LBV"
+  },
+  {
+    "nombre_empresa": "Managem",
+    "precio_final": 239.05,
+    "precio_inicial": 196.47,
+    "roi": 21.67,
+    "sector": "Minería",
+    "ticker": "MNG"
+  },
+  {
+    "nombre_empresa": "Taqa Morocco",
+    "precio_final": 1383.98,
+    "precio_inicial": 1031.77,
+    "roi": 34.14,
+    "sector": "Energía",
+    "ticker": "TQM"
+  }
+]

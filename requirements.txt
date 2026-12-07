@@ -1,0 +1,12 @@
+# Runtime dependencies for the Flask development API (backend/app.py)
+# and the data scripts. Requires Python >= 3.11 (numpy 2.4 minimum).
+#
+# Verified together in a clean virtualenv on Python 3.11.8 (full suite green) —
+# see docs/BASELINE.md. pandas stays on 2.2.x on purpose: pandas 3 changes
+# copy/string semantics and must be evaluated in its own approved change.
+# numpy 2.4.0 is yanked on PyPI; 2.4.6 is the latest 2.4.x patch release.
+Flask==3.1.2
+Werkzeug==3.1.9
+flask-cors==6.0.2
+pandas==2.2.3
+numpy==2.4.6
