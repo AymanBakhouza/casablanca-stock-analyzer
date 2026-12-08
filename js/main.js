@@ -19,12 +19,13 @@ const SECTORS = {
   TQM: 'Energía',
 };
 
-// Carga el contrato API v1 (js/api.js) y lo adapta a la forma de fila que usan
-// los renderizadores existentes, que no cambian: { ticker, fecha, cierre, ... }.
+// Carga el contrato API v1 (js/api.js). Los precios se adaptan a la forma de fila que
+// usan los gráficos: { ticker, fecha, cierre, ... }. Las cifras financieras (rentabilidad,
+// mediana, mejor empresa) llegan calculadas del backend: aquí solo se muestran.
 async function loadMarketData() {
-  const companies = await CasaAPI.getCompanies();
+  const [companies, summary] = await Promise.all([CasaAPI.getCompanies(), CasaAPI.getSummary()]);
   const histories = await Promise.all(companies.map(c => CasaAPI.getPrices(c.ticker)));
-  return histories.flatMap((history, i) => history.rows.map(r => ({
+  const rows = histories.flatMap((history, i) => history.rows.map(r => ({
     ticker:         companies[i].ticker,
     nombre_empresa: companies[i].name,
     sector:         companies[i].sector,
@@ -35,6 +36,13 @@ async function loadMarketData() {
     cierre:         r.close,
     volumen:        r.volume,
   })));
+  return { companies, summary, rows };
+}
+
+// Formato de presentación (no calcula nada).
+function fmtPct(value, decimals = 2) {
+  if (value === null || value === undefined) return '—';
+  return (value >= 0 ? '+' : '') + value.toFixed(decimals) + '%';
 }
 
 function groupByTicker(data) {
@@ -168,58 +176,47 @@ function renderHeroChart(data) {
   });
 }
 
-function renderTable(data) {
+function renderTable(companies) {
   const tbody = document.getElementById('stocksTableBody');
   tbody.innerHTML = '';
 
-  let i = 1;
-  for (const [ticker, rows] of Object.entries(data)) {
-    const first  = rows[0].cierre;
-    const last   = rows[rows.length - 1].cierre;
-    const roi    = ((last - first) / first * 100);
-    const nombre = rows[0].nombre_empresa;
-    const sector = SECTORS[ticker] || '—';
-
+  companies.forEach((c, i) => {
+    const roi      = c.price_return_pct;  // rentabilidad de precio calculada en el backend
     const roiClass = roi >= 0 ? 'roi-positive' : 'roi-negative';
-    const roiSign  = roi >= 0 ? '+' : '';
 
     tbody.innerHTML += `
       <tr>
-        <td style="color: var(--text-dim); font-family: var(--font-mono)">${i++}</td>
-        <td><strong>${nombre}</strong></td>
-        <td><span class="ticker-badge">${ticker}</span></td>
-        <td><span class="sector-tag">${sector}</span></td>
-        <td style="font-family:var(--font-mono)">${first.toFixed(2)} MAD</td>
-        <td style="font-family:var(--font-mono)">${last.toFixed(2)} MAD</td>
-        <td class="${roiClass}">${roiSign}${roi.toFixed(2)}%</td>
-        <td><a href="stock.html?ticker=${ticker}" class="btn-detail">Ver →</a></td>
+        <td style="color: var(--text-dim); font-family: var(--font-mono)">${i + 1}</td>
+        <td><strong>${c.name}</strong></td>
+        <td><span class="ticker-badge">${c.ticker}</span></td>
+        <td><span class="sector-tag">${c.sector || SECTORS[c.ticker] || '—'}</span></td>
+        <td style="font-family:var(--font-mono)">${c.first_close.toFixed(2)} MAD</td>
+        <td style="font-family:var(--font-mono)">${c.last_close.toFixed(2)} MAD</td>
+        <td class="${roiClass}">${fmtPct(roi)}</td>
+        <td><a href="stock.html?ticker=${c.ticker}" class="btn-detail">Ver →</a></td>
       </tr>
     `;
-  }
+  });
 }
 
-function renderCards(data) {
-  // Total filas
+function renderCards(data, summary) {
+  // Total filas (recuento de registros, no es un cálculo financiero)
   const total = Object.values(data).reduce((s, r) => s + r.length, 0);
   const totalEl = document.getElementById('totalRows');
   animateCount(totalEl, total);
 
-  let bestTicker = '—', bestROI = -Infinity;
-  for (const [ticker, rows] of Object.entries(data)) {
-    const roi = (rows[rows.length - 1].cierre - rows[0].cierre) / rows[0].cierre * 100;
-    if (roi > bestROI) { bestROI = roi; bestTicker = ticker; }
-  }
-  document.getElementById('bestStock').textContent  = bestTicker;
-  document.getElementById('bestReturn').textContent = `+${bestROI.toFixed(1)}% ROI 2024`;
+  const best = summary.best_performer;
+  document.getElementById('bestStock').textContent  = best.ticker;
+  document.getElementById('bestReturn').textContent = `${fmtPct(best.price_return_pct, 1)} rentabilidad (precio) 2024`;
 
-  // Precio promedio
-  const allPrices = Object.values(data).flatMap(rows => rows.map(r => r.cierre));
-  const avg       = allPrices.reduce((s, p) => s + p, 0) / allPrices.length;
-  const avgEl     = document.getElementById('avgPrice');
-  animateCount(avgEl, avg, 0, '', '');
+  // Rentabilidad mediana de las empresas (definición en docs/METHODOLOGY.md)
+  const median   = summary.median_price_return_pct;
+  const medianEl = document.getElementById('medianReturn');
+  medianEl.title = summary.definition;
+  animateCount(medianEl, median, 2, median >= 0 ? '+' : '', '%');
 
   const countEl = document.querySelector('[data-count="7"]');
-  animateCount(countEl, 7);
+  animateCount(countEl, summary.company_count);
 
   document.getElementById('fechaHoy').textContent =
     new Date().toLocaleDateString('es-ES', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
@@ -246,13 +243,13 @@ function renderLoadError() {
 
 async function init() {
   try {
-    const raw  = await loadMarketData();
-    const data = groupByTicker(raw);
+    const { companies, summary, rows } = await loadMarketData();
+    const data = groupByTicker(rows);
 
     renderHeroChart(data);
-    renderCards(data);
+    renderCards(data, summary);
     renderMainChart(data, 'IAM');
-    renderTable(data);
+    renderTable(companies);
     initChips(data);
 
   } catch (err) {

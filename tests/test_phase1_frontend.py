@@ -113,7 +113,7 @@ HOME_SNIPPET = """init().then(() => ({
   best: __elements.bestStock?.textContent ?? null,
   bestReturn: __elements.bestReturn?.textContent ?? null,
   total: __elements.totalRows?.textContent ?? null,
-  avg: __elements.avgPrice?.textContent ?? null,
+  median: __elements.medianReturn?.textContent ?? null,
   errors: __errors,
   fetched: __fetched,
 }))"""
@@ -123,7 +123,8 @@ HOME_SNIPPET = """init().then(() => ({
 def test_homepage_loads_static_v1_and_renders(run_js, closes):
     got = run_js(HOME, HOME_SNIPPET)
     assert got["errors"] == []
-    assert got["fetched"] == ["data/api/v1/companies.json"] + [f"data/api/v1/prices/{t}.json" for t in TICKERS]
+    assert got["fetched"] == (["data/api/v1/companies.json", "data/api/v1/summary.json"]
+                              + [f"data/api/v1/prices/{t}.json" for t in TICKERS])
     assert got["charts"] == [{"label": None, "points": 246}, {"label": "IAM", "points": 246}]  # hero + main
     assert got["table"].count("<tr>") == 7
     for t in TICKERS:
@@ -133,10 +134,11 @@ def test_homepage_loads_static_v1_and_renders(run_js, closes):
         assert f"{'+' if roi >= 0 else ''}{roi:.2f}%" in got["table"]
     returns = {t: (closes[t][-1] - closes[t][0]) / closes[t][0] * 100 for t in TICKERS}
     best = max(returns, key=returns.get)
-    assert got["best"] == best and got["bestReturn"] == f"+{returns[best]:.1f}% ROI 2024"
+    assert got["best"] == best and got["bestReturn"] == f"+{returns[best]:.1f}% rentabilidad (precio) 2024"
     assert got["total"] == str(sum(len(v) for v in closes.values()))
-    all_closes = [x for v in closes.values() for x in v]
-    assert got["avg"] == f"{sum(all_closes) / len(all_closes):.0f}"  # existing calculation unchanged
+    # Phase 3 (decision D): "Precio promedio" replaced by the median price return.
+    median = sorted(returns.values())[len(returns) // 2]  # 7 companies: the 4th value
+    assert got["median"] == f"{'+' if median >= 0 else ''}{round(median, 2):.2f}%"
 
 
 @pytest.mark.js
@@ -157,6 +159,7 @@ def test_api_client_reports_error_codes(run_js):
 
 # ── Stock page: ticker handling and load errors (audit P1-6) ────────────────
 
+STOCK = "js/api.js,js/stock.js"  # Phase 3: the stock page loads the API v1 contract
 STOCK_SNIPPET = """(window.location.search = %r, init()).then(() => ({
   notice: __elements.pageNotice?.textContent ?? '',
   noticeHtml: __elements.pageNotice?.innerHTML ?? '',
@@ -177,14 +180,14 @@ STOCK_SNIPPET = """(window.location.search = %r, init()).then(() => ({
     ("?ticker=%20bcp%20", "BCP", "Banque Centrale Populaire"),
 ])
 def test_stock_page_valid_tickers(run_js, query, ticker, name):
-    got = run_js("js/stock.js", STOCK_SNIPPET % query)
+    got = run_js(STOCK, STOCK_SNIPPET % query)
     assert got["select"] == ticker and got["badge"] == ticker and got["name"] == name
     assert got["notice"] == "" and got["charts"] == 1
 
 
 @pytest.mark.js
 def test_stock_page_unknown_ticker(run_js):
-    got = run_js("js/stock.js", STOCK_SNIPPET % "?ticker=FOO")
+    got = run_js(STOCK, STOCK_SNIPPET % "?ticker=FOO")
     assert got["hidden"] is False
     assert "Empresa no encontrada" in got["notice"] and "FOO" in got["notice"]
     assert got["select"] == "" and got["name"] == "—" and got["badge"] == "—"
@@ -193,7 +196,7 @@ def test_stock_page_unknown_ticker(run_js):
 
 @pytest.mark.js
 def test_stock_page_ticker_is_never_rendered_as_html(run_js):
-    got = run_js("js/stock.js", STOCK_SNIPPET % "?ticker=<img src=x onerror=alert(1)>")
+    got = run_js(STOCK, STOCK_SNIPPET % "?ticker=<img src=x onerror=alert(1)>")
     assert "<img" in got["notice"]          # shown literally via textContent
     assert got["noticeHtml"] == ""          # never assigned as HTML
     assert "<img" not in got["table"]
@@ -201,25 +204,28 @@ def test_stock_page_ticker_is_never_rendered_as_html(run_js):
 
 @pytest.mark.js
 def test_stock_page_load_error(run_js):
-    got = run_js("js/stock.js", STOCK_SNIPPET % "", fetch_override="status:404")
+    got = run_js(STOCK, STOCK_SNIPPET % "", fetch_override="status:404")
     assert got["hidden"] is False and "No se pudieron cargar los datos" in got["notice"]
     assert got["charts"] == 0 and "Datos no disponibles" in got["table"]
 
 
 # ── Compare page: load errors (audit P1-6) ──────────────────────────────────
 
+COMPARE = "js/api.js,js/compare.js"  # Phase 3: the compare page loads the API v1 contract
+
+
 @pytest.mark.js
 def test_compare_page_renders(run_js):
     snippet = "(__elements.ticker1.value='IAM', __elements.ticker2.value='ATW', renderComparison())" \
               ".then(() => ({charts: __charts.length, body: __elements.compareBody.innerHTML}))"
-    got = run_js("js/compare.js", snippet)
-    assert got["charts"] == 1 and "ROI 2024" in got["body"]
+    got = run_js(COMPARE, snippet)
+    assert got["charts"] == 1 and "Rentabilidad (precio) 2024" in got["body"]
 
 
 @pytest.mark.js
 @pytest.mark.parametrize("failure", ["status:404", "network-error"])
 def test_compare_page_load_error(run_js, failure):
     snippet = "renderComparison().then(() => ({charts: __charts.length, body: __elements.compareBody.innerHTML, errors: __errors.length}))"
-    got = run_js("js/compare.js", snippet, fetch_override=failure)
+    got = run_js(COMPARE, snippet, fetch_override=failure)
     assert got["charts"] == 0 and got["errors"] == 1
     assert "No se pudieron cargar los datos" in got["body"]

@@ -2,8 +2,8 @@
 
 | Part | Status | Enforced by |
 |---|---|---|
-| §1 Contract **v1** (`/api/v1`, `data/api/v1/*.json`) | **Implemented in Phase 1** (meta, companies, prices, errors). `metrics` scheduled for Phase 3 | `tests/test_phase1_api_v1.py` |
-| §2 **Legacy** endpoints (`/api/stocks`, `/api/stock/<t>`, `/api/analysis/<t>`) | **Deprecated**, kept unchanged temporarily for backward compatibility | `tests/test_api_current.py` + snapshots in `tests/snapshots/api_current/` |
+| §1 Contract **v1.1** (`/api/v1`, `data/api/v1/*.json`) | **Implemented**: meta, companies, prices, errors (Phase 1); metrics and summary (Phase 3, schema 1.1) | `tests/test_phase1_api_v1.py`, `tests/test_phase3_financial.py` |
+| §2 **Legacy** endpoints (`/api/stocks`, `/api/stock/<t>`, `/api/analysis/<t>`) | **Deprecated**, response shapes kept for backward compatibility. Phase 3 corrected the value of `volatility_pct` | `tests/test_api_current.py` + snapshots in `tests/snapshots/api_current/` |
 | §3 Remaining future items | Not implemented | strict xfail in `tests/test_api_contract_future.py` |
 
 Approved decisions (Phase 1): English field names in the API; Spanish user interface;
@@ -27,13 +27,16 @@ legacy endpoints preserved and documented, not removed; no prediction or forecas
 - **Provenance is explicit.** `meta.data_source.type` is `"synthetic"` while data is simulated,
   and the UI shows a "Datos simulados" notice on every page.
 - **No prediction or forecasting fields.**
-- Calculations reuse the existing methodology unchanged (Phase 1 does not change methodology).
+- **All financial figures come from `backend/services/financial.py`** (Phase 3). Formulas,
+  assumptions and limitations: [`METHODOLOGY.md`](METHODOLOGY.md). The frontend only displays them.
+- **Schema versions:** 1.0 (Phase 1) has meta, companies and prices. **1.1** (Phase 3) adds
+  `metrics/<TICKER>` and `summary`, and is backward compatible.
 
 ### `GET /api/v1/meta` · `data/api/v1/meta.json`
 
 ```json
 {
-  "schema_version": "1.0",
+  "schema_version": "1.1",
   "data_source": {"type": "synthetic", "label": "Datos simulados", "description": "…"},
   "data_generated_on": "2026-12-08",
   "currency": "MAD",
@@ -71,8 +74,6 @@ The ticker is case-insensitive in Flask (`iam` → `IAM`); static file names are
 Rows are in ascending date order, one per trading day. Invariant (enforced since Phase 2 by
 CSV validation before ingestion): `0 < low ≤ min(open, close) ≤ max(open, close) ≤ high`,
 `volume ≥ 0`. In the synthetic data, `open` equals the previous trading day's `close`.
-**Known gap:** the current synthetic data violates the OHLC part in 481 rows (audit P0-5).
-Values are served as stored until the generator is fixed in Phase 2.
 
 ### Errors (Flask, everything under `/api/v1`)
 
@@ -92,19 +93,70 @@ The error message never echoes the requested value. On GitHub Pages a missing st
 returns the host's own 404 page. `js/api.js` turns any non-OK response into an `ApiError`, and
 each page shows a Spanish error message.
 
-### `metrics` (scheduled for Phase 3)
+### `GET /api/v1/metrics/<TICKER>` · `data/api/v1/metrics/<TICKER>.json` (Phase 3)
 
-A per-ticker metrics document (`price_return_pct`, `sma_20`, `volatility_annualized_pct`,
-period high/low, methodology notes) is part of the target contract. It isn't served yet
-because correcting the volatility methodology is Phase 3 work. Until then the stock page keeps
-computing its KPIs client-side, unchanged.
+Price-based risk/return metrics. The ticker is case-insensitive in Flask; an unknown ticker
+returns `404 TICKER_NOT_FOUND`. Percent fields end in `_pct`. Definitions are in
+[`METHODOLOGY.md`](METHODOLOGY.md). Excerpt (ATW, 2024 synthetic data):
+
+```json
+{"ticker": "ATW", "currency": "MAD", "start_date": "2024-01-02", "end_date": "2024-12-31",
+ "observations": 246, "daily_returns": 245, "elapsed_intervals": 245,
+ "missing_sessions": 0, "period_years": 0.9722,
+ "first_close": 545.89, "last_close": 458.53,
+ "price_return_pct": -16.0, "annualized_return_pct": null,
+ "volatility_annualized_pct": 20.7492,
+ "max_drawdown_pct": -20.9634, "max_drawdown_peak_date": "2024-04-24",
+ "max_drawdown_trough_date": "2024-12-30", "current_drawdown_pct": -20.7162,
+ "best_day_return_pct": 3.4972, "best_day_date": "2024-11-25",
+ "worst_day_return_pct": -3.5476, "worst_day_date": "2024-09-09", "positive_days_pct": 48.5714,
+ "period_high": 578.98, "period_high_date": "2024-04-25", "period_low": 451.88,
+ "period_low_date": "2024-12-30", "highest_close": 578.34, "lowest_close": 457.1,
+ "sma_20": 485.203, "sma_50": 493.4454, "sma_200": 527.0155,
+ "trend_state": {"state": "bajista", "rule": "Alcista: cierre > SMA50 > SMA200. …", "close": 458.53,
+           "sma_50": 493.4454, "sma_200": 527.0155},
+ "unavailable": {"annualized_return_pct": "period_under_one_year"},
+ "methodology": {"volatility": "sample standard deviation (ddof=1) of daily log returns x sqrt(252); …", …},
+ "series": {"dates": […], "daily_return_pct": [null, …], "sma_20": [null, …],
+            "sma_50": [null, …], "sma_200": [null, …]}}
+```
+
+- **`null` values** come with a reason in `unavailable`: `insufficient_observations` (for
+  example volatility needs ≥ 20 daily returns), `period_under_one_year` (no annualizing under
+  252 elapsed intervals), `data_gaps` (a session is missing inside the period, so no
+  annualizing), `calendar_not_covered` (the holiday calendar doesn't cover the period), or
+  `insufficient_data` (the trend needs SMA 200).
+- **Periods:** `observations` counts rows; `daily_returns` counts valid daily returns (none
+  across a gap); `elapsed_intervals` counts session-to-session intervals from the first to the
+  last valid close, including missing sessions (246 sessions → 245 intervals);
+  `missing_sessions` counts the missing sessions (`null` if the calendar doesn't cover the
+  period). `period_years` = `elapsed_intervals` / 252.
+- **`series`** is aligned with `prices/<TICKER>.rows` (same dates, same order). The first
+  `daily_return_pct` and the first k − 1 values of each `sma_k` are `null`, and so are the
+  return after a missing session and every SMA window that contains one.
+- **`trend_state`** describes the current price relative to SMA 50 and SMA 200. It is **not a
+  forecast**: states `alcista`, `bajista`, `mixta`, `insufficient_data`. It is deliberately not
+  called `trend`, so it can't be confused with the deprecated legacy `/api/analysis` `trend`.
+- **Price return only:** no dividends, so nothing here is a total return.
+
+### `GET /api/v1/summary` · `data/api/v1/summary.json` (Phase 3)
+
+```json
+{"company_count": 7, "median_price_return_pct": 0.9,
+ "best_performer": {"ticker": "CIH", "price_return_pct": 28.03},
+ "definition": "Mediana de la rentabilidad acumulada (solo precio, sin dividendos) …"}
+```
+
+`median_price_return_pct` is the median of the companies' cumulative price returns (with an
+even count, the mean of the two middle values).
 
 ---
 
 ## 2. Legacy endpoints (deprecated, kept temporarily)
 
-> Kept **unchanged** for backward compatibility (approved decision). The frontend no longer
-> uses any of them. Don't build new features on them; they'll be removed in a later approved phase.
+> Response shapes kept for backward compatibility (approved decision). The frontend no longer
+> uses any of them. Phase 3 changed one value: `/api/analysis` `volatility_pct` (see below).
+> Don't build new features on them; they'll be removed in a later approved phase.
 
 Base URL: the local Flask dev server (`cd backend && python3 app.py`, port 5000).
 Since Phase 2 the data comes from SQLite (`backend/casabourse.db`, read-only, loaded at
@@ -131,15 +183,15 @@ Replaced by `GET /api/v1/prices/<TICKER>`.
 ### `GET /api/analysis/<ticker>` → 200 | 404
 
 ```json
-{"ticker": "IAM", "moving_avg_20d": 141.89, "volatility_pct": 5.9,
+{"ticker": "IAM", "moving_avg_20d": 141.89, "volatility_pct": 19.71,
  "roi_2024": 16.2, "prediction_next": 149.36, "trend": "alcista"}
 ```
 
 | Field | Method | Status |
 |---|---|---|
-| `moving_avg_20d` | mean of last 20 closes | correct |
-| `volatility_pct` | population std of **prices** / mean × 100 | **incorrect methodology** (audit P0-4, Phase 3) |
-| `roi_2024` | first → last close price return | correct, mislabelled |
+| `moving_avg_20d` | mean of last 20 closes (SMA 20, from the financial service) | correct |
+| `volatility_pct` | **since Phase 3:** annualized volatility, sample std (ddof=1) of daily log returns × √252, rounded to 2 decimals. Until Phase 3 it was std of **price levels** / mean × 100 (audit P0-4) | **corrected** |
+| `roi_2024` | first → last close **price** return (no dividends) | correct, mislabelled ("ROI") |
 | `prediction_next` | last close + straight-line slope | **deprecated, not a forecast.** Not shown in the UI. Kept only for compatibility; absent from v1 |
 | `trend` | sign of that slope | **deprecated.** Can contradict the return (Phase 0 data: IAM "alcista" with −1.16%) |
 
@@ -152,7 +204,5 @@ Unknown routes outside `/api/v1` return Flask's default HTML 404.
 
 | Item | Phase |
 |---|---|
-| `metrics` document with annualized log-return volatility | 3 |
-| Synthetic data satisfying the OHLC invariant | 2 |
 | Removing legacy endpoints (including `prediction_next`) | later approved phase |
 | Debug mode off by default, restricted CORS | 5 |

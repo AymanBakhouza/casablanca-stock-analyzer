@@ -10,6 +10,9 @@ and live as regular tests in tests/test_phase1_api_v1.py and tests/test_phase1_f
 
 Phase 2 history: "synthetic CSV has no validation errors" now passes and lives in
 tests/test_phase2_ohlc_calendar.py.
+
+Phase 3 history: "metrics document with annualized log-return volatility" now passes and
+lives in tests/test_phase3_financial.py.
 """
 from __future__ import annotations
 
@@ -27,10 +30,3 @@ pytestmark = pytest.mark.contract_future
                        "(approved decision: preserve legacy endpoints for now)")
 def test_legacy_api_serves_no_prediction_fields(client):
     assert not any("predict" in k for k in client.get("/api/analysis/IAM").get_json())
-
-
-@future("Phase 3", "volatility must be annualized std of daily log returns (audit P0-4)")
-def test_volatility_is_annualized_log_return_std(client):
-    r = client.get("/api/v1/metrics/ATW")
-    assert r.status_code == 200
-    assert r.get_json()["volatility_annualized_pct"] == pytest.approx(20.75, abs=0.01)  # Phase 2 regenerated data

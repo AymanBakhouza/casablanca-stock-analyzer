@@ -11,7 +11,9 @@ Una aplicación web para analizar y visualizar datos de las principales empresas
 ## ✨ Características
 
 - 📈 Gráficos interactivos de precios (año 2024, datos simulados)
-- 📊 Análisis técnico (Media Móvil 20d, Volatilidad, rentabilidad del periodo)
+- 📊 Métricas de riesgo y rentabilidad calculadas en el backend: rentabilidad de precio,
+  volatilidad anualizada, medias móviles 20/50/200, máx. drawdown y tendencia
+  (metodología: [`docs/METHODOLOGY.md`](docs/METHODOLOGY.md))
 - 🔄 Comparador de acciones (2 empresas simultáneamente)
 - 🧾 API JSON documentada (Flask en local, instantáneas estáticas en GitHub Pages)
 - 📱 Diseño responsive y moderno
@@ -74,12 +76,15 @@ python3 app.py
 | `GET /api/v1/meta` | `data/api/v1/meta.json` |
 | `GET /api/v1/companies` | `data/api/v1/companies.json` |
 | `GET /api/v1/prices/<TICKER>` | `data/api/v1/prices/<TICKER>.json` |
+| `GET /api/v1/metrics/<TICKER>` | `data/api/v1/metrics/<TICKER>.json` |
+| `GET /api/v1/summary` | `data/api/v1/summary.json` |
 
 Los errores de `/api/v1` son JSON: `{"error": {"code": "TICKER_NOT_FOUND", "message": "..."}}`.
 
 **Endpoints legacy (obsoletos, se mantienen temporalmente por compatibilidad):**
 `GET /api/stocks`, `GET /api/stock/<ticker>`, `GET /api/analysis/<ticker>`.
-Sus respuestas no cambian; ver la sección *Legacy endpoints* de `docs/API_CONTRACT.md`.
+Mantienen su formato; desde la Fase 3, `volatility_pct` usa la metodología corregida.
+Ver la sección *Legacy endpoints* de `docs/API_CONTRACT.md`.
 
 ### Instantáneas estáticas
 
@@ -132,6 +137,7 @@ casablanca-stock-analyzer/
 ├── backend/
 │   ├── app.py          # Flask: API v1 + endpoints legacy
 │   ├── paths.py / database.py / ingest.py / repository.py / market_calendar.py
+│   ├── services/financial.py   # cálculos financieros (única fuente)
 │   ├── models/contract.py
 │   ├── routes/api_v1.py
 │   └── casabourse.db   # fuente de datos de la aplicación (esquema v2)

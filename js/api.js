@@ -47,5 +47,7 @@ const CasaAPI = (() => {
     getMeta:      () => getJSON('meta'),
     getCompanies: () => getJSON('companies'),
     getPrices:    ticker => getJSON(`prices/${encodeURIComponent(ticker)}`),
+    getMetrics:   ticker => getJSON(`metrics/${encodeURIComponent(ticker)}`),
+    getSummary:   () => getJSON('summary'),
   };
 })();

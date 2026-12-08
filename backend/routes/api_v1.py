@@ -25,6 +25,17 @@ def register_api_v1(app, df) -> None:
     def get_companies():
         return jsonify(contract.companies(df))
 
+    @bp.get("/summary")
+    def get_summary():
+        return jsonify(contract.summary(df))
+
+    @bp.get("/metrics/<raw_ticker>")
+    def get_metrics(raw_ticker):
+        ticker = contract.normalize_ticker(raw_ticker, df)
+        if ticker is None:
+            return jsonify(contract.error("TICKER_NOT_FOUND", "Unknown ticker.")), 404
+        return jsonify(contract.metrics(df, ticker))
+
     @bp.get("/prices/<raw_ticker>")
     def get_prices(raw_ticker):
         ticker = contract.normalize_ticker(raw_ticker, df)

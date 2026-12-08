@@ -5,7 +5,7 @@
     "roi_2024": -16.0,
     "ticker": "ATW",
     "trend": "bajista",
-    "volatility_pct": 4.65
+    "volatility_pct": 20.75
   },
   "BCP": {
     "moving_avg_20d": 215.36,
@@ -13,7 +13,7 @@
     "roi_2024": -29.99,
     "ticker": "BCP",
     "trend": "bajista",
-    "volatility_pct": 12.79
+    "volatility_pct": 19.25
   },
   "CIH": {
     "moving_avg_20d": 421.17,
@@ -21,7 +21,7 @@
     "roi_2024": 28.03,
     "ticker": "CIH",
     "trend": "alcista",
-    "volatility_pct": 8.76
+    "volatility_pct": 18.66
   },
   "IAM": {
     "moving_avg_20d": 141.89,
@@ -29,7 +29,7 @@
     "roi_2024": 16.2,
     "ticker": "IAM",
     "trend": "alcista",
-    "volatility_pct": 5.9
+    "volatility_pct": 19.71
   },
   "LBV": {
     "moving_avg_20d": 4920.68,
@@ -37,7 +37,7 @@
     "roi_2024": 0.9,
     "ticker": "LBV",
     "trend": "bajista",
-    "volatility_pct": 8.05
+    "volatility_pct": 18.74
   },
   "MNG": {
     "moving_avg_20d": 194.93,
@@ -45,7 +45,7 @@
     "roi_2024": -5.4,
     "ticker": "MNG",
     "trend": "alcista",
-    "volatility_pct": 3.73
+    "volatility_pct": 17.38
   },
   "TQM": {
     "moving_avg_20d": 1312.62,
@@ -53,6 +53,6 @@
     "roi_2024": 24.64,
     "ticker": "TQM",
     "trend": "alcista",
-    "volatility_pct": 8.13
+    "volatility_pct": 19.4
   }
 }

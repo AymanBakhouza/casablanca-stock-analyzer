@@ -1,14 +1,9 @@
 
 
-const SECTORS = {
-  IAM: 'Telecomunicaciones',
-  ATW: 'Banca',
-  BCP: 'Banca',
-  CIH: 'Banca',
-  LBV: 'Distribución',
-  MNG: 'Minería',
-  TQM: 'Energía',
-};
+// Phase 3: esta página solo MUESTRA resultados. Todas las cifras financieras
+// (rentabilidad, volatilidad, medias móviles, drawdown, tendencia, variación diaria)
+// llegan calculadas desde el backend (contrato API v1: prices + metrics).
+// Metodología: docs/METHODOLOGY.md.
 
 const TICKER_COLORS = {
   IAM: '#00c896',
@@ -20,54 +15,44 @@ const TICKER_COLORS = {
   TQM: '#f97316',
 };
 
-async function loadCSV() {
-  const res  = await fetch('data/stocks.csv');
-  if (!res.ok) throw new Error(`HTTP ${res.status} al cargar data/stocks.csv`);
-  const text = await res.text();
-  const rows = text.trim().split('\n');
-  const headers = rows[0].split(',');
-  return rows.slice(1).map(row => {
-    const vals = row.split(',');
-    const obj  = {};
-    headers.forEach((h, i) => obj[h.trim()] = vals[i]?.trim());
-    obj.cierre   = parseFloat(obj.cierre);
-    obj.apertura = parseFloat(obj.apertura);
-    obj.maximo   = parseFloat(obj.maximo);
-    obj.minimo   = parseFloat(obj.minimo);
-    obj.volumen  = parseInt(obj.volumen);
-    return obj;
-  });
+const TREND_LABELS = {
+  alcista: 'Alcista',
+  bajista: 'Bajista',
+  mixta: 'Mixta',
+  insufficient_data: 'Datos insuficientes',
+};
+
+const UNAVAILABLE_LABELS = {
+  insufficient_observations: 'Observaciones insuficientes',
+  period_under_one_year: 'Periodo inferior a un año: no se anualiza',
+  insufficient_data: 'Datos insuficientes',
+  data_gaps: 'Faltan sesiones en el periodo: no se anualiza',
+  calendar_not_covered: 'Calendario bursátil no disponible para el periodo',
+};
+
+// Formato de presentación (no calcula nada).
+function fmtPct(value, decimals = 2, signed = true) {
+  if (value === null || value === undefined) return '—';
+  const sign = signed && value >= 0 ? '+' : '';
+  return sign + value.toFixed(decimals) + '%';
 }
 
-function groupByTicker(data) {
-  return data.reduce((acc, row) => {
-    if (!acc[row.ticker]) acc[row.ticker] = [];
-    acc[row.ticker].push(row);
-    return acc;
-  }, {});
+function fmtMAD(value) {
+  return value === null || value === undefined ? '—' : value.toFixed(2) + ' MAD';
 }
 
-function movingAverage(data, period = 20) {
-  return data.map((_, i) => {
-    if (i < period - 1) return null;
-    const slice = data.slice(i - period + 1, i + 1);
-    return slice.reduce((s, v) => s + v, 0) / period;
-  });
-}
-
-function volatility(prices) {
-  const mean = prices.reduce((s, p) => s + p, 0) / prices.length;
-  const variance = prices.reduce((s, p) => s + Math.pow(p - mean, 2), 0) / prices.length;
-  return Math.sqrt(variance);
+async function loadStock(ticker) {
+  const [prices, metrics] = await Promise.all([CasaAPI.getPrices(ticker), CasaAPI.getMetrics(ticker)]);
+  return { rows: prices.rows, metrics };
 }
 
 let chartInstance = null;
 
-function renderChart(rows, ticker) {
+function renderChart(rows, metrics, ticker) {
   const color   = TICKER_COLORS[ticker] || '#00c896';
-  const labels  = rows.map(r => r.fecha.slice(5));
-  const prices  = rows.map(r => r.cierre);
-  const maData  = movingAverage(prices, 20);
+  const labels  = rows.map(r => r.date.slice(5));
+  const prices  = rows.map(r => r.close);
+  const maData  = metrics.series.sma_20;  // SMA 20 calculada en el backend
 
   const ctx = document.getElementById('stockChart').getContext('2d');
   if (chartInstance) chartInstance.destroy();
@@ -147,81 +132,113 @@ function renderChart(rows, ticker) {
   });
 }
 
-function renderKPIs(rows) {
-  const prices  = rows.map(r => r.cierre);
-  const first   = prices[0];
-  const last    = prices[prices.length - 1];
-  const roi     = ((last - first) / first * 100);
-  const maxP    = Math.max(...prices);
-  const minP    = Math.min(...prices);
-  const vol     = volatility(prices);
-  const volPct  = (vol / (prices.reduce((s,p) => s+p,0)/prices.length) * 100);
-
-  document.getElementById('kpiOpen').textContent  = first.toFixed(2) + ' MAD';
-  document.getElementById('kpiClose').textContent = last.toFixed(2)  + ' MAD';
-  document.getElementById('kpiHigh').textContent  = maxP.toFixed(2)  + ' MAD';
-  document.getElementById('kpiLow').textContent   = minP.toFixed(2)  + ' MAD';
-  document.getElementById('kpiVol').textContent   = volPct.toFixed(1) + '%';
-
-  const roiEl   = document.getElementById('kpiROI');
-  const sign    = roi >= 0 ? '+' : '';
-  roiEl.textContent = sign + roi.toFixed(2) + '%';
-  roiEl.style.color = roi >= 0 ? 'var(--green)' : 'var(--red)';
+function setText(id, text, title = '') {
+  const el = document.getElementById(id);
+  el.textContent = text;
+  el.title = title;
+  return el;
 }
 
-function renderHero(rows, ticker) {
-  const last   = rows[rows.length - 1].cierre;
-  const prev   = rows[rows.length - 2].cierre;
-  const change = ((last - prev) / prev * 100);
-  const sign   = change >= 0 ? '+' : '';
+function unavailableTitle(metrics, field) {
+  const reason = metrics.unavailable && metrics.unavailable[field];
+  return reason ? (UNAVAILABLE_LABELS[reason] || reason) : '';
+}
+
+function renderKPIs(m) {
+  setText('kpiOpen',  fmtMAD(m.first_close));
+  setText('kpiClose', fmtMAD(m.last_close));
+  setText('kpiHigh',  fmtMAD(m.period_high));
+  setText('kpiHighDate', m.period_high_date || '');
+  setText('kpiLow',   fmtMAD(m.period_low));
+  setText('kpiLowDate', m.period_low_date || '');
+  setText('kpiVol',   fmtPct(m.volatility_annualized_pct, 2, false),
+          unavailableTitle(m, 'volatility_annualized_pct'));
+
+  const roiEl = setText('kpiROI', fmtPct(m.price_return_pct),
+                        'Rentabilidad acumulada de precio (sin dividendos)');
+  if (m.price_return_pct !== null) {
+    roiEl.style.color = m.price_return_pct >= 0 ? 'var(--green)' : 'var(--red)';
+  }
+
+  // Rentabilidad anualizada: solo se muestra cuando existe (periodo >= 252 rentabilidades).
+  const annEl = setText('kpiAnnualized',
+    m.annualized_return_pct === null ? '' : 'Anualizada: ' + fmtPct(m.annualized_return_pct));
+  annEl.hidden = m.annualized_return_pct === null;
+
+  const ddEl = setText('kpiDrawdown', fmtPct(m.max_drawdown_pct, 2, false),
+                       unavailableTitle(m, 'max_drawdown_pct'));
+  if (m.max_drawdown_pct !== null && m.max_drawdown_pct < 0) ddEl.style.color = 'var(--red)';
+  setText('kpiDrawdownDates', m.max_drawdown_peak_date
+    ? `${m.max_drawdown_peak_date} → ${m.max_drawdown_trough_date}` : '');
+
+  const trendEl = setText('kpiTrend', TREND_LABELS[m.trend_state.state] || m.trend_state.state, m.trend_state.rule);
+  trendEl.className = 'kpi-value trend-' + m.trend_state.state;
+}
+
+function renderHero(m, ticker, company) {
+  const daily  = m.series.daily_return_pct;
+  const change = daily.length ? daily[daily.length - 1] : null;
 
   document.getElementById('companyBadge').textContent  = ticker;
-  document.getElementById('companyName').textContent   = rows[0].nombre_empresa;
-  document.getElementById('companySector').textContent = SECTORS[ticker] || '—';
-  document.getElementById('currentPrice').textContent  = last.toFixed(2);
+  document.getElementById('companyName').textContent   = company.name;
+  document.getElementById('companySector').textContent = company.sector || '—';
+  document.getElementById('currentPrice').textContent  = m.last_close.toFixed(2);
 
   const changeEl = document.getElementById('priceChange');
-  changeEl.textContent = sign + change.toFixed(2) + '%';
-  changeEl.className   = 'price-change ' + (change >= 0 ? 'positive' : 'negative');
+  changeEl.textContent = fmtPct(change);
+  changeEl.className   = 'price-change ' + (change !== null && change < 0 ? 'negative' : 'positive');
 
-  document.title = `${ticker} · ${rows[0].nombre_empresa} — CasaBourse`;
+  document.title = `${ticker} · ${company.name} — CasaBourse`;
 }
 
-function renderTable(rows) {
-  const recent = rows.slice(-30).reverse();
+function renderTable(rows, m) {
+  const daily  = m.series.daily_return_pct;  // alineada con rows (mismo orden de fechas)
   const tbody  = document.getElementById('dailyTableBody');
   tbody.innerHTML = '';
 
-  recent.forEach((row, i) => {
-    const prev     = rows[rows.length - 30 + (29 - i) - 1];
-    const varPct   = prev ? ((row.cierre - prev.cierre) / prev.cierre * 100) : 0;
-    const sign     = varPct >= 0 ? '+' : '';
-    const varClass = varPct > 0 ? 'variation-pos' : varPct < 0 ? 'variation-neg' : 'variation-neu';
+  for (let i = rows.length - 1; i >= Math.max(0, rows.length - 30); i--) {
+    const row      = rows[i];
+    const varPct   = daily[i];
+    const varClass = varPct === null ? 'variation-neu'
+      : varPct > 0 ? 'variation-pos' : varPct < 0 ? 'variation-neg' : 'variation-neu';
 
     tbody.innerHTML += `
       <tr>
-        <td style="font-family:var(--font-mono); color:var(--text-muted)">${row.fecha}</td>
-        <td style="font-family:var(--font-mono)">${row.apertura.toFixed(2)}</td>
-        <td style="font-family:var(--font-mono); color:var(--green)">${row.maximo.toFixed(2)}</td>
-        <td style="font-family:var(--font-mono); color:var(--red)">${row.minimo.toFixed(2)}</td>
-        <td style="font-family:var(--font-mono); font-weight:500">${row.cierre.toFixed(2)}</td>
-        <td style="font-family:var(--font-mono); color:var(--text-muted)">${row.volumen.toLocaleString()}</td>
-        <td class="${varClass}">${sign}${varPct.toFixed(2)}%</td>
+        <td style="font-family:var(--font-mono); color:var(--text-muted)">${row.date}</td>
+        <td style="font-family:var(--font-mono)">${row.open.toFixed(2)}</td>
+        <td style="font-family:var(--font-mono); color:var(--green)">${row.high.toFixed(2)}</td>
+        <td style="font-family:var(--font-mono); color:var(--red)">${row.low.toFixed(2)}</td>
+        <td style="font-family:var(--font-mono); font-weight:500">${row.close.toFixed(2)}</td>
+        <td style="font-family:var(--font-mono); color:var(--text-muted)">${row.volume.toLocaleString()}</td>
+        <td class="${varClass}">${fmtPct(varPct)}</td>
       </tr>
     `;
-  });
+  }
 
   document.getElementById('tableCount').textContent = `Últimos 30 días`;
 }
 
 // ── Actualizar todo ──
-function updatePage(data, ticker) {
-  const rows = data[ticker];
-  if (!rows) return;
-  renderHero(rows, ticker);
-  renderKPIs(rows);
-  renderChart(rows, ticker);
-  renderTable(rows);
+let requestId = 0;
+
+async function updatePage(companies, ticker) {
+  const company = companies[ticker];
+  if (!company) return;
+  const current = ++requestId;
+  let stock;
+  try {
+    stock = await loadStock(ticker);
+  } catch (err) {
+    console.error('Error cargando datos:', err);
+    showNotice('No se pudieron cargar los datos. Inténtalo de nuevo más tarde.');
+    renderEmptyState('Datos no disponibles.');
+    return;
+  }
+  if (current !== requestId) return;  // el usuario ya eligió otra empresa
+  renderHero(stock.metrics, ticker, company);
+  renderKPIs(stock.metrics);
+  renderChart(stock.rows, stock.metrics, ticker);
+  renderTable(stock.rows, stock.metrics);
 
   const color = TICKER_COLORS[ticker] || '#00c896';
   document.getElementById('companyBadge').style.color       = color;
@@ -242,9 +259,16 @@ function hideNotice() {
   el.hidden = true;
 }
 
+const KPI_IDS = ['kpiOpen', 'kpiClose', 'kpiROI', 'kpiHigh', 'kpiLow', 'kpiVol', 'kpiDrawdown', 'kpiTrend'];
+const KPI_SUB_IDS = ['kpiAnnualized', 'kpiHighDate', 'kpiLowDate', 'kpiDrawdownDates'];
+
 function renderEmptyState(tableMessage) {
   ['companyBadge', 'companyName', 'companySector', 'currentPrice', 'priceChange']
+    .concat(KPI_IDS)
     .forEach(id => { document.getElementById(id).textContent = '—'; });
+  KPI_SUB_IDS.forEach(id => { document.getElementById(id).textContent = ''; });
+  document.getElementById('kpiAnnualized').hidden = true;
+  if (chartInstance) { chartInstance.destroy(); chartInstance = null; }
   document.getElementById('dailyTableBody').innerHTML =
     `<tr><td colspan="7" class="loading-row">${tableMessage}</td></tr>`;
 }
@@ -253,9 +277,10 @@ function renderEmptyState(tableMessage) {
 async function init() {
   const select = document.getElementById('tickerSelect');
 
-  let data;
+  let companies;
   try {
-    data = groupByTicker(await loadCSV());
+    const list = await CasaAPI.getCompanies();
+    companies = Object.fromEntries(list.map(c => [c.ticker, c]));
   } catch (err) {
     console.error('Error cargando datos:', err);
     showNotice('No se pudieron cargar los datos. Inténtalo de nuevo más tarde.');
@@ -267,9 +292,9 @@ async function init() {
   const requested = (params.get('ticker') || 'IAM').trim();
   const ticker    = requested.toUpperCase();
 
-  if (data[ticker]) {
+  if (companies[ticker]) {
     select.value = ticker;
-    updatePage(data, ticker);
+    await updatePage(companies, ticker);
   } else {
     select.value = '';
     showNotice(`Empresa no encontrada: «${requested.slice(0, 20)}». Selecciona una empresa de la lista.`);
@@ -278,8 +303,8 @@ async function init() {
 
   select.addEventListener('change', () => {
     hideNotice();
-    updatePage(data, select.value);
     history.replaceState(null, '', `?ticker=${encodeURIComponent(select.value)}`);
+    return updatePage(companies, select.value);
   });
 }
 

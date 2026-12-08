@@ -346,9 +346,11 @@ def _load_app(db: Path, monkeypatch):
 
 def _v1_docs(client, tickers):
     docs = {"meta": client.get("/api/v1/meta").get_json(),
-            "companies": client.get("/api/v1/companies").get_json()}
+            "companies": client.get("/api/v1/companies").get_json(),
+            "summary": client.get("/api/v1/summary").get_json()}
     for t in tickers:
         docs[f"prices/{t}"] = client.get(f"/api/v1/prices/{t}").get_json()
+        docs[f"metrics/{t}"] = client.get(f"/api/v1/metrics/{t}").get_json()
     return docs
 
 

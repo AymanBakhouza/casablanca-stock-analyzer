@@ -79,20 +79,32 @@
           <div class="kpi-value" id="kpiClose">—</div>
         </div>
         <div class="kpi kpi--highlight">
-          <div class="kpi-label">ROI 2024</div>
+          <div class="kpi-label">Rentabilidad (precio) 2024</div>
           <div class="kpi-value" id="kpiROI">—</div>
+          <div class="kpi-sub" id="kpiAnnualized" hidden></div>
         </div>
         <div class="kpi">
-          <div class="kpi-label">Precio Máximo</div>
+          <div class="kpi-label">Máximo del periodo</div>
           <div class="kpi-value" id="kpiHigh">—</div>
+          <div class="kpi-sub" id="kpiHighDate"></div>
         </div>
         <div class="kpi">
-          <div class="kpi-label">Precio Mínimo</div>
+          <div class="kpi-label">Mínimo del periodo</div>
           <div class="kpi-value" id="kpiLow">—</div>
+          <div class="kpi-sub" id="kpiLowDate"></div>
         </div>
         <div class="kpi">
-          <div class="kpi-label">Volatilidad</div>
+          <div class="kpi-label">Volatilidad anualizada</div>
           <div class="kpi-value" id="kpiVol">—</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Máx. drawdown</div>
+          <div class="kpi-value" id="kpiDrawdown">—</div>
+          <div class="kpi-sub" id="kpiDrawdownDates"></div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Tendencia (SMA 50/200)</div>
+          <div class="kpi-value" id="kpiTrend">—</div>
         </div>
       </div>
 
@@ -147,6 +159,7 @@
     </div>
   </footer>
 
+  <script src="js/api.js"></script>
   <script src="js/stock.js"></script>
 </body>
 </html>

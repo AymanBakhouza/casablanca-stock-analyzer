@@ -5,6 +5,8 @@ import numpy as np
 from paths import db_path
 from repository import load_prices_frame
 from routes.api_v1 import register_api_v1
+from models.contract import on_session_calendar
+from services import financial as fin
 
 app = Flask(__name__)
 CORS(app)
@@ -26,7 +28,8 @@ def get_stocks():
         precio_inicial=('cierre', 'first'),
         precio_final=('cierre', 'last'),
     ).reset_index()
-    tickers['roi'] = ((tickers['precio_final'] - tickers['precio_inicial']) / tickers['precio_inicial'] * 100).round(2)
+    tickers['roi'] = [round(fin.cumulative_price_return([a, b]) * 100, 2)
+                      for a, b in zip(tickers['precio_inicial'], tickers['precio_final'])]
     return jsonify(tickers.to_dict(orient='records'))
 
 @app.route('/api/stock/<ticker>')
@@ -38,13 +41,21 @@ def get_stock(ticker):
 
 @app.route('/api/analysis/<ticker>')
 def get_analysis(ticker):
-    data = df[df['ticker'] == ticker.upper()]['cierre'].values
+    rows = df[df['ticker'] == ticker.upper()].sort_values('fecha', kind='stable')
+    data = rows['cierre'].values
     if len(data) == 0:
         return jsonify({'error': 'Ticker not found'}), 404
-    ma20  = round(float(np.mean(data[-20:])), 2)
-    mean  = np.mean(data)
-    vol   = round(float(np.std(data) / mean * 100), 2)
-    roi   = round(float((data[-1] - data[0]) / data[0] * 100), 2)
+    # Missing exchange sessions become gaps: no return or SMA window spans them.
+    _, closes, _ = on_session_calendar([str(d) for d in rows['fecha']], [float(v) for v in data])
+    # Phase 3: figures come from services/financial.py (docs/METHODOLOGY.md).
+    # volatility_pct is now the annualized volatility of daily log returns
+    # (sample std x sqrt(252)); it used to be std/mean of price levels (audit P0-4).
+    sma20 = fin.sma(closes, 20)[-1]
+    vol, _ = fin.annualized_volatility(closes)
+    ma20  = None if sma20 is None else round(sma20, 2)
+    vol   = None if vol is None else round(vol * 100, 2)
+    roi   = round(fin.cumulative_price_return(closes) * 100, 2)
+    # DEPRECATED, kept unchanged for compatibility (approved decision): not a forecast.
     x     = np.arange(len(data))
     slope = np.polyfit(x, data, 1)[0]
     pred  = round(float(data[-1] + slope), 2)

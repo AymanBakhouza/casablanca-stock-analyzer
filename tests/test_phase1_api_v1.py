@@ -13,7 +13,8 @@ import pytest
 from conftest import CSV_PATH, ROOT, TICKERS, sha256
 
 STATIC_V1 = ROOT / "data" / "api" / "v1"
-DOCUMENTS = ["meta", "companies"] + [f"prices/{t}" for t in TICKERS]
+DOCUMENTS = (["meta", "companies", "summary"] + [f"prices/{t}" for t in TICKERS]
+             + [f"metrics/{t}" for t in TICKERS])  # summary + metrics: Phase 3 (schema 1.1)
 
 
 def static_doc(path: str):
@@ -37,7 +38,7 @@ def test_meta(client):
     assert r.status_code == 200 and r.is_json
     m = r.get_json()
     assert m == {
-        "schema_version": "1.0",
+        "schema_version": "1.1",
         "data_source": {"type": "synthetic", "label": "Datos simulados",
                         "description": m["data_source"]["description"]},
         "data_generated_on": "2026-12-08",
@@ -127,8 +128,19 @@ def test_non_v1_errors_unchanged(client):
 
 @pytest.mark.parametrize("path", DOCUMENTS)
 def test_v1_has_no_prediction_fields(client, path):
-    keys = set(all_keys(client.get(f"/api/v1/{path}").get_json()))
-    assert not any("predict" in k or k == "trend" for k in keys)
+    doc = client.get(f"/api/v1/{path}").get_json()
+    keys = set(all_keys(doc))
+    assert not any("predict" in k or "forecast" in k for k in keys)
+    assert "trend" not in keys  # the legacy name is never used in v1
+    if not path.startswith("metrics/"):
+        assert "trend_state" not in keys
+        return
+    # Phase 3 (approved): metrics carries a CURRENT-STATE trend from documented SMA rules,
+    # named trend_state, never the legacy slope extrapolation. Only this exact shape is allowed.
+    trend = doc["trend_state"]
+    assert set(trend) == {"state", "rule", "close", "sma_50", "sma_200"}
+    assert trend["state"] in {"alcista", "bajista", "mixta", "insufficient_data"}
+    assert "no es una previsión" in trend["rule"]
 
 
 # ── approved decision 1: static snapshots identical to Flask ────────────────
