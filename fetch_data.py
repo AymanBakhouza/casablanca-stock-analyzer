@@ -1,6 +1,37 @@
-import pandas as pd
+"""Generador de datos SIMULADOS (sintéticos) para Casablanca Stock Analyzer.
+
+Los precios NO son cotizaciones reales de la Bolsa de Casablanca: se generan con un
+paseo aleatorio reproducible (semilla fija) con fines académicos.
+
+Metodología (docs/DATA_PIPELINE.md):
+* Días de negociación: lunes-viernes menos los festivos del calendario documentado
+  data/calendar/casablanca_exchange_holidays.json.
+* Apertura(t) = Cierre(t-1) (sin hueco nocturno). El primer día abre en el precio base.
+* Cierre(t)   = Apertura(t) * (1 + r),   r ~ Normal(0, 1.2 %).
+* Máximo(t)   = max(Apertura, Cierre) * (1 + |u|),  u ~ Normal(0, 0.6 %).
+* Mínimo(t)   = min(Apertura, Cierre) * (1 - |w|),  w ~ Normal(0, 0.6 %).
+  Todo se redondea a 2 decimales; por construcción Máximo >= Apertura, Cierre >= Mínimo.
+* Volumen ~ Uniforme entero [10 000, 500 000).
+
+Uso:
+    python fetch_data.py                      # escribe data/stocks.csv
+    python fetch_data.py --out /tmp/x.csv --seed 7 --generated-on 2026-01-01
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import sys
+from datetime import date
+from pathlib import Path
+
 import numpy as np
-from datetime import datetime, timedelta
+
+ROOT = Path(__file__).resolve().parent
+sys.path.insert(0, str(ROOT / "backend"))
+
+from market_calendar import default_calendar  # noqa: E402
+from paths import CSV_PATH  # noqa: E402
 
 EMPRESAS = {
     'IAM': {'nombre': 'Maroc Telecom',            'precio_base': 128.0, 'sector': 'Telecomunicaciones'},
@@ -12,43 +43,68 @@ EMPRESAS = {
     'TQM': {'nombre': 'Taqa Morocco',             'precio_base': 1050.0,'sector': 'Energía'},
 }
 
-fechas = pd.bdate_range(start='2024-01-01', end='2024-12-31')
+COLUMNS = ['fecha', 'ticker', 'nombre_empresa', 'sector',
+           'cierre', 'apertura', 'maximo', 'minimo', 'volumen', 'fecha_carga']
 
-todos_los_datos = []
+DEFAULT_SEED = 42
+DEFAULT_START = date(2024, 1, 1)
+DEFAULT_END = date(2024, 12, 31)
+DAILY_RETURN_SD = 0.012
+WICK_SD = 0.006
 
-np.random.seed(42)
 
-for ticker, info in EMPRESAS.items():
-    precio = info['precio_base']
-    precios_cierre = []
+def generate(seed: int = DEFAULT_SEED, start: date = DEFAULT_START, end: date = DEFAULT_END,
+             generated_on: str | None = None, empresas: dict = EMPRESAS) -> list[dict]:
+    """Rows in CSV column order, grouped by ticker then date. Pure and deterministic."""
+    generated_on = generated_on or date.today().isoformat()
+    dias = default_calendar().trading_days(start, end)
+    rng = np.random.default_rng(seed)
+    filas = []
+    for ticker, info in empresas.items():
+        cierre_anterior = round(info['precio_base'], 2)
+        for d in dias:
+            apertura = cierre_anterior
+            cierre = round(apertura * (1 + rng.normal(0, DAILY_RETURN_SD)), 2)
+            maximo = round(max(apertura, cierre) * (1 + abs(rng.normal(0, WICK_SD))), 2)
+            minimo = round(min(apertura, cierre) * (1 - abs(rng.normal(0, WICK_SD))), 2)
+            volumen = int(rng.integers(10_000, 500_000))
+            if not (maximo >= max(apertura, cierre) and minimo <= min(apertura, cierre) and minimo > 0):
+                raise AssertionError(f"OHLC invariant broken for {ticker} {d}")  # unreachable by construction
+            filas.append({
+                'fecha': d.isoformat(), 'ticker': ticker,
+                'nombre_empresa': info['nombre'], 'sector': info['sector'],
+                'cierre': cierre, 'apertura': apertura, 'maximo': maximo, 'minimo': minimo,
+                'volumen': volumen, 'fecha_carga': generated_on,
+            })
+            cierre_anterior = cierre
+    return filas
 
-    for _ in fechas:
-        cambio = np.random.normal(0, 0.012)
-        precio = precio * (1 + cambio)
-        precios_cierre.append(round(precio, 2))
 
-    df_empresa = pd.DataFrame({
-        'fecha'         : fechas,
-        'ticker'        : ticker,
-        'nombre_empresa': info['nombre'],
-        'sector'        : info['sector'],
-        'cierre'        : precios_cierre,
-        'apertura'      : [round(p * np.random.uniform(0.99, 1.01), 2) for p in precios_cierre],
-        'maximo'        : [round(p * np.random.uniform(1.00, 1.02), 2) for p in precios_cierre],
-        'minimo'        : [round(p * np.random.uniform(0.98, 1.00), 2) for p in precios_cierre],
-        'volumen'       : [int(np.random.randint(10000, 500000))        for p in precios_cierre],
-        'fecha_carga'   : datetime.now().strftime('%Y-%m-%d')
-    })
+def write_csv(filas: list[dict], out: Path) -> None:
+    out.parent.mkdir(parents=True, exist_ok=True)
+    tmp = out.with_suffix(out.suffix + '.tmp')
+    with open(tmp, 'w', encoding='utf-8', newline='') as fh:
+        writer = csv.DictWriter(fh, fieldnames=COLUMNS, lineterminator='\n')
+        writer.writeheader()
+        writer.writerows(filas)
+    tmp.replace(out)  # atomic: a failed run never leaves a half-written CSV
 
-    todos_los_datos.append(df_empresa)
-    print(f"  ✅ {info['nombre']} ({ticker}) — {len(fechas)} días generados")
 
-df = pd.concat(todos_los_datos, ignore_index=True)
-df.to_csv('data/stocks.csv', index=False)
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Genera datos de precios SIMULADOS.")
+    parser.add_argument('--out', type=Path, default=CSV_PATH)
+    parser.add_argument('--seed', type=int, default=DEFAULT_SEED)
+    parser.add_argument('--generated-on', default=None, help="fecha_carga (YYYY-MM-DD); por defecto hoy")
+    args = parser.parse_args(argv)
 
-print("\n" + "=" * 45)
-print(f"  ✅ Archivo guardado: data/stocks.csv")
-print(f"  📊 Total de filas  : {len(df)}")
-print(f"  🏢 Empresas        : {len(EMPRESAS)}")
-print(f"  📅 Período         : 2024-01-01 → 2024-12-31")
-print("=" * 45)
+    filas = generate(seed=args.seed, generated_on=args.generated_on)
+    write_csv(filas, args.out)
+    dias = len({f['fecha'] for f in filas})
+    print(f"Datos SIMULADOS (no son cotizaciones reales) guardados en {args.out}")
+    print(f"  Filas: {len(filas)}  Empresas: {len(EMPRESAS)}  Días de negociación: {dias}")
+    print("  Siguiente paso: python scripts/db.py ingest")
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

@@ -2,6 +2,7 @@ let chart = null;
 
 async function loadData() {
   const response = await fetch('data/stocks.csv');
+  if (!response.ok) throw new Error(`HTTP ${response.status} al cargar data/stocks.csv`);
   const text = await response.text();
   const rows = text.trim().split('\n');
   const headers = rows[0].split(',');
@@ -17,8 +18,22 @@ async function loadData() {
   return data;
 }
 
+function renderLoadError() {
+  if (chart) { chart.destroy(); chart = null; }
+  // Texto fijo, sin datos externos: seguro como HTML.
+  document.getElementById('compareBody').innerHTML =
+    '<tr><td colspan="3" class="error-row">No se pudieron cargar los datos. Inténtalo de nuevo más tarde.</td></tr>';
+}
+
 async function renderComparison() {
-  const data = await loadData();
+  let data;
+  try {
+    data = await loadData();
+  } catch (err) {
+    console.error('Error cargando datos:', err);
+    renderLoadError();
+    return;
+  }
   const t1 = document.getElementById('ticker1').value;
   const t2 = document.getElementById('ticker2').value;
   

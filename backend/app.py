@@ -1,57 +1,22 @@
 from flask import Flask, jsonify
 from flask_cors import CORS
-import pandas as pd
 import numpy as np
-import sqlite3
-import os
+
+from paths import db_path
+from repository import load_prices_frame
+from routes.api_v1 import register_api_v1
 
 app = Flask(__name__)
 CORS(app)
 
-df = pd.read_csv('../data/stocks.csv')
+# Single source of truth: the SQLite database (read-only here). It is created and
+# filled from data/stocks.csv by `python scripts/db.py init` (see docs/DATA_PIPELINE.md).
+# The frame keeps the CSV column names, so the endpoints below are unchanged.
+DB_PATH = db_path()
+df = load_prices_frame(DB_PATH)
 
-def init_db():
-    conn = sqlite3.connect('casabourse.db')
-    c = conn.cursor()
-    c.execute('''
-        CREATE TABLE IF NOT EXISTS companies (
-            id     INTEGER PRIMARY KEY AUTOINCREMENT,
-            ticker TEXT UNIQUE,
-            nombre TEXT,
-            sector TEXT
-        )
-    ''')
-    c.execute('''
-        CREATE TABLE IF NOT EXISTS prices (
-            id       INTEGER PRIMARY KEY AUTOINCREMENT,
-            ticker   TEXT,
-            fecha    TEXT,
-            apertura REAL,
-            cierre   REAL,
-            maximo   REAL,
-            minimo   REAL,
-            volumen  INTEGER
-        )
-    ''')
-    conn.commit()
-    conn.close()
-
-def populate_db():
-    conn = sqlite3.connect('casabourse.db')
-    c = conn.cursor()
-    for ticker, group in df.groupby('ticker'):
-        c.execute('INSERT OR IGNORE INTO companies (ticker, nombre, sector) VALUES (?, ?, ?)',
-                  (ticker, group.iloc[0]['nombre_empresa'], group.iloc[0]['sector']))
-        for _, row in group.iterrows():
-            c.execute('INSERT INTO prices (ticker, fecha, apertura, cierre, maximo, minimo, volumen) VALUES (?, ?, ?, ?, ?, ?, ?)',
-                      (ticker, row['fecha'], row['apertura'], row['cierre'], row['maximo'], row['minimo'], row['volumen']))
-    conn.commit()
-    conn.close()
-
-if not os.path.exists('casabourse.db'):
-    init_db()
-    populate_db()
-    print("✅ Base de datos creada")
+# API contract v1 (docs/API_CONTRACT.md). Legacy routes below are kept unchanged.
+register_api_v1(app, df)
 
 @app.route('/api/stocks')
 def get_stocks():

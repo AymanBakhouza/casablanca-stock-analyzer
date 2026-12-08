@@ -60,11 +60,11 @@ def test_stock_history_shape(client, ticker):
     r = client.get(f"/api/stock/{ticker}")
     assert r.status_code == 200
     rows = r.get_json()
-    assert len(rows) == 262
+    assert len(rows) == 246  # Phase 2: 2024 trading days per the exchange calendar
     assert set(rows[0]) == {"fecha", "ticker", "nombre_empresa", "sector", "cierre", "apertura",
                             "maximo", "minimo", "volumen", "fecha_carga"}
     assert [x["fecha"] for x in rows] == sorted(x["fecha"] for x in rows)
-    assert rows[0]["fecha"] == "2024-01-01" and rows[-1]["fecha"] == "2024-12-31"
+    assert rows[0]["fecha"] == "2024-01-02" and rows[-1]["fecha"] == "2024-12-31"
 
 
 def test_stock_history_endpoints_snapshot(client):
@@ -98,9 +98,12 @@ def test_analysis_keys_include_prediction(client):
         "ticker", "moving_avg_20d", "volatility_pct", "roi_2024", "prediction_next", "trend"}
 
 
-def test_analysis_trend_contradicts_negative_return_for_iam(client):
-    """Audit P1-3: full-year regression slope says 'alcista' while the year return is negative."""
-    a = client.get("/api/analysis/IAM").get_json()
+def test_analysis_trend_contradicts_negative_return(client):
+    """Audit P1-3: full-year regression slope says 'alcista' while the year return is negative.
+
+    Phase 0 data showed it on IAM; the Phase 2 regenerated data shows it on MNG.
+    """
+    a = client.get("/api/analysis/MNG").get_json()
     assert a["roi_2024"] < 0 and a["trend"] == "alcista"
 
 

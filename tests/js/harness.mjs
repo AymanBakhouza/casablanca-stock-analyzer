@@ -2,23 +2,27 @@
 // then evaluates a snippet against it and prints the JSON result on stdout.
 // The frontend file is only READ; nothing in the project is modified.
 //
-// Usage: node harness.mjs <script.js> <snippet> [fetchOverrideFile]
-//   - While the script loads, fetch() never resolves, so its init() stalls harmlessly.
-//   - Afterwards fetch(url) reads `url` relative to the repo root, or always returns
-//     the contents of fetchOverrideFile when that argument is given.
+// Usage: node harness.mjs <script.js[,script2.js...]> <snippet> [fetchOverride]
+//   - Scripts load in order into one shared global scope (like <script> tags).
+//   - While they load, fetch() never resolves, so their init() stalls harmlessly.
+//   - Afterwards fetch(url) reads `url` relative to the repo root, unless fetchOverride is:
+//       <file path>      every request returns that file's contents
+//       status:<code>    every request returns a non-OK response with an HTML body
+//       network-error    every request rejects (connection failure)
 //   - The snippet may return a Promise; its resolved value is printed as JSON.
-//   - Elements are recorded in __elements (id -> stub) and console.error calls in __errors.
+//   - Recorded state: __elements (id -> stub), __errors (console.error calls),
+//     __charts (Chart instances), __fetched (requested URLs).
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-const [scriptPath, snippet, overrideFile] = process.argv.slice(2);
+const [scriptList, snippet, override] = process.argv.slice(2);
 
 function makeElement(id) {
   return {
-    id, value: '', textContent: '', innerHTML: '', className: '', style: {}, dataset: {},
+    id, value: '', textContent: '', innerHTML: '', className: '', hidden: false, style: {}, dataset: {},
     classList: { add() {}, remove() {} },
     addEventListener() {},
     getContext() {
@@ -29,6 +33,8 @@ function makeElement(id) {
 
 const elements = {};
 const errors = [];
+const charts = [];
+const fetched = [];
 let fetchMode = 'pending';
 
 const context = {
@@ -44,21 +50,38 @@ const context = {
   history: { replaceState() {} },
   URLSearchParams,
   performance: { now: () => 0 },
-  requestAnimationFrame: () => 0,
-  Chart: class { constructor(ctx, config) { this.config = config; } destroy() {} },
+  requestAnimationFrame: cb => { cb(1e9); return 0; },  // run animations to completion
+  Chart: class {
+    constructor(ctx, config) { this.config = config; this.destroyed = false; charts.push(this); }
+    destroy() { this.destroyed = true; }
+  },
   fetch: async url => {
     if (fetchMode === 'pending') return new Promise(() => {});
-    const file = overrideFile ? path.resolve(overrideFile) : path.join(ROOT, url);
+    fetched.push(url);
+    if (override === 'network-error') throw new TypeError('Failed to fetch');
+    if (override && override.startsWith('status:')) {
+      const status = Number(override.slice(7));
+      const body = '<!DOCTYPE html><title>Not Found</title>';
+      return { ok: false, status, text: async () => body, json: async () => JSON.parse(body) };
+    }
+    const file = override ? path.resolve(override) : path.join(ROOT, url);
+    if (!fs.existsSync(file)) {
+      return { ok: false, status: 404, text: async () => '', json: async () => JSON.parse('') };
+    }
     const body = fs.readFileSync(file, 'utf8');
     return { ok: true, status: 200, text: async () => body, json: async () => JSON.parse(body) };
   },
   __elements: elements,
   __errors: errors,
+  __charts: charts,
+  __fetched: fetched,
 };
 context.globalThis = context;
 vm.createContext(context);
 
-vm.runInContext(fs.readFileSync(path.join(ROOT, scriptPath), 'utf8'), context, { filename: scriptPath });
+for (const scriptPath of scriptList.split(',')) {
+  vm.runInContext(fs.readFileSync(path.join(ROOT, scriptPath), 'utf8'), context, { filename: scriptPath });
+}
 fetchMode = 'live';
 
 const result = await vm.runInContext(snippet, context);

@@ -3,9 +3,9 @@
 Ground rules enforced here:
 * Protected data files (CSV + SQLite DB) must be byte-identical before and after
   the test session; the session fails otherwise.
-* backend/app.py is imported unchanged. Because it resolves paths relative to the
-  current working directory and creates the DB when it is missing, it is imported
-  from inside backend/ and only when the DB already exists (so it never writes).
+* backend/app.py reads SQLite read-only (Phase 2) and resolves paths from its own
+  location, so it is imported from any working directory and never writes. Tests that
+  need to write use temporary databases (see tests/test_phase2_*.py).
 """
 from __future__ import annotations
 
@@ -29,7 +29,11 @@ HARNESS = Path(__file__).resolve().parent / "js" / "harness.mjs"
 
 TICKERS = ["ATW", "BCP", "CIH", "IAM", "LBV", "MNG", "TQM"]
 
+sys.dont_write_bytecode = True
 sys.path.insert(0, str(ROOT / "scripts"))
+sys.path.insert(0, str(BACKEND))
+sys.path.insert(0, str(ROOT))  # fetch_data.py (generator)
+os.environ.pop("CASABOURSE_DB", None)  # tests of the real app always use backend/casabourse.db
 
 
 def sha256(path: Path) -> str:
@@ -65,17 +69,8 @@ def closes(csv_rows):
 @pytest.fixture(scope="session")
 def flask_app():
     if not DB_PATH.exists():
-        pytest.fail("backend/casabourse.db is missing; importing app.py would create it. Aborting.")
-    sys.dont_write_bytecode = True
-    previous_cwd = os.getcwd()
-    sys.path.insert(0, str(BACKEND))
-    try:
-        os.chdir(BACKEND)  # app.py uses CWD-relative paths ('../data/stocks.csv', 'casabourse.db')
-        module = importlib.import_module("app")
-    finally:
-        os.chdir(previous_cwd)
-        sys.path.remove(str(BACKEND))
-    return module
+        pytest.fail("backend/casabourse.db is missing; run: python scripts/db.py init")
+    return importlib.import_module("app")
 
 
 @pytest.fixture()

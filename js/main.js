@@ -19,20 +19,22 @@ const SECTORS = {
   TQM: 'Energía',
 };
 
-async function loadCSV() {
-  const response = await fetch('http://127.0.0.1:5000/api/stocks');
-  const text = await response.text();
-  const rows = text.trim().split('\n');
-  const headers = rows[0].split(',');
-  return rows.slice(1).map(row => {
-    const vals = row.split(',');
-    const obj = {};
-    headers.forEach((h, i) => obj[h.trim()] = vals[i]?.trim());
-    obj.cierre   = parseFloat(obj.cierre);
-    obj.apertura = parseFloat(obj.apertura);
-    obj.volumen  = parseInt(obj.volumen);
-    return obj;
-  });
+// Carga el contrato API v1 (js/api.js) y lo adapta a la forma de fila que usan
+// los renderizadores existentes, que no cambian: { ticker, fecha, cierre, ... }.
+async function loadMarketData() {
+  const companies = await CasaAPI.getCompanies();
+  const histories = await Promise.all(companies.map(c => CasaAPI.getPrices(c.ticker)));
+  return histories.flatMap((history, i) => history.rows.map(r => ({
+    ticker:         companies[i].ticker,
+    nombre_empresa: companies[i].name,
+    sector:         companies[i].sector,
+    fecha:          r.date,
+    apertura:       r.open,
+    maximo:         r.high,
+    minimo:         r.low,
+    cierre:         r.close,
+    volumen:        r.volume,
+  })));
 }
 
 function groupByTicker(data) {
@@ -235,9 +237,16 @@ function initChips(data) {
 }
 
 
+function renderLoadError() {
+  const tbody = document.getElementById('stocksTableBody');
+  // Texto fijo, sin datos externos: seguro como HTML.
+  tbody.innerHTML = '<tr><td colspan="8" class="error-row">' +
+    'No se pudieron cargar los datos del mercado. Inténtalo de nuevo más tarde.</td></tr>';
+}
+
 async function init() {
   try {
-    const raw  = await loadCSV();
+    const raw  = await loadMarketData();
     const data = groupByTicker(raw);
 
     renderHeroChart(data);
@@ -248,6 +257,7 @@ async function init() {
 
   } catch (err) {
     console.error('Error cargando datos:', err);
+    renderLoadError();
   }
 }
 

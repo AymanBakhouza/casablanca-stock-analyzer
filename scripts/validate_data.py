@@ -34,20 +34,10 @@ REQUIRED_COLUMNS = (
 )
 PRICE_COLUMNS = ("apertura", "maximo", "minimo", "cierre")
 
-# Fixed-date Moroccan public holidays (month, day). Islamic holidays move every
-# year and are NOT covered here; a full exchange calendar is a Phase 2 item.
-FIXED_HOLIDAYS = {
-    (1, 1): "New Year's Day",
-    (1, 11): "Independence Manifesto Day",
-    (1, 14): "Amazigh New Year",  # official since 2024
-    (5, 1): "Labour Day",
-    (7, 30): "Throne Day",
-    (8, 14): "Oued Ed-Dahab Day",
-    (8, 20): "Revolution of the King and the People",
-    (8, 21): "Youth Day",
-    (11, 6): "Green March",
-    (11, 18): "Independence Day",
-}
+# Exchange holiday calendar: data/calendar/casablanca_exchange_holidays.json, loaded by
+# backend/market_calendar.py (fixed-date public holidays + per-year lunar holidays).
+sys.path.insert(0, str(ROOT / "backend"))
+from market_calendar import default_calendar  # noqa: E402
 
 EXTREME_MOVE_THRESHOLD = 0.10  # |daily close-to-close return| above this is flagged
 
@@ -184,10 +174,15 @@ def validate_rows(header: list[str], rows: list[dict[str, str]], source: str = "
 
         if d.weekday() >= 5:
             report.add("weekend_date", WARNING, f"{where}: {fecha} is a weekend", ticker, fecha)
-        holiday = FIXED_HOLIDAYS.get((d.month, d.day))
+        cal = default_calendar()
+        holiday = cal.fixed_holiday(d)
         if holiday:
             report.add("fixed_public_holiday", WARNING,
                        f"{where}: {fecha} is a Moroccan public holiday ({holiday})", ticker, fecha)
+        movable = cal.movable_holiday(d)
+        if movable:
+            report.add("exchange_holiday", WARNING,
+                       f"{where}: {fecha} is an exchange holiday ({movable})", ticker, fecha)
 
         meta[ticker].add((row["nombre_empresa"], row["sector"]))
         by_ticker[ticker].append((d, {"cierre": c}))

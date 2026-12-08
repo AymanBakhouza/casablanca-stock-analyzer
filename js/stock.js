@@ -22,6 +22,7 @@ const TICKER_COLORS = {
 
 async function loadCSV() {
   const res  = await fetch('data/stocks.csv');
+  if (!res.ok) throw new Error(`HTTP ${res.status} al cargar data/stocks.csv`);
   const text = await res.text();
   const rows = text.trim().split('\n');
   const headers = rows[0].split(',');
@@ -228,22 +229,57 @@ function updatePage(data, ticker) {
   document.getElementById('companyBadge').style.background  = color + '15';
 }
 
+// ── Avisos y estados de error ──
+function showNotice(message) {
+  const el = document.getElementById('pageNotice');
+  el.textContent = message;  // textContent: el valor de la URL nunca se interpreta como HTML
+  el.hidden = false;
+}
+
+function hideNotice() {
+  const el = document.getElementById('pageNotice');
+  el.textContent = '';
+  el.hidden = true;
+}
+
+function renderEmptyState(tableMessage) {
+  ['companyBadge', 'companyName', 'companySector', 'currentPrice', 'priceChange']
+    .forEach(id => { document.getElementById(id).textContent = '—'; });
+  document.getElementById('dailyTableBody').innerHTML =
+    `<tr><td colspan="7" class="loading-row">${tableMessage}</td></tr>`;
+}
+
 // ── INIT ──
 async function init() {
-  const raw    = await loadCSV();
-  const data   = groupByTicker(raw);
-
-  const params = new URLSearchParams(window.location.search);
-  const ticker = params.get('ticker') || 'IAM';
-
   const select = document.getElementById('tickerSelect');
-  select.value = ticker;
 
-  updatePage(data, ticker);
+  let data;
+  try {
+    data = groupByTicker(await loadCSV());
+  } catch (err) {
+    console.error('Error cargando datos:', err);
+    showNotice('No se pudieron cargar los datos. Inténtalo de nuevo más tarde.');
+    renderEmptyState('Datos no disponibles.');
+    return;
+  }
+
+  const params    = new URLSearchParams(window.location.search);
+  const requested = (params.get('ticker') || 'IAM').trim();
+  const ticker    = requested.toUpperCase();
+
+  if (data[ticker]) {
+    select.value = ticker;
+    updatePage(data, ticker);
+  } else {
+    select.value = '';
+    showNotice(`Empresa no encontrada: «${requested.slice(0, 20)}». Selecciona una empresa de la lista.`);
+    renderEmptyState('Selecciona una empresa.');
+  }
 
   select.addEventListener('change', () => {
+    hideNotice();
     updatePage(data, select.value);
-    history.replaceState(null, '', `?ticker=${select.value}`);
+    history.replaceState(null, '', `?ticker=${encodeURIComponent(select.value)}`);
   });
 }
 

@@ -62,9 +62,11 @@ def test_volatility_ranking_differs_from_return_volatility(client, closes):
     """Audit P0-4 evidence: the current metric ranks stocks differently from return volatility."""
     current = {t: client.get(f"/api/analysis/{t}").get_json()["volatility_pct"] for t in TICKERS}
     correct = {t: annualized_log_vol_pct(closes[t]) for t in TICKERS}
-    assert max(current, key=current.get) == "TQM"
-    assert min(correct, key=correct.get) == "TQM"
+    # Values from the Phase 2 regenerated data (Phase 0 data: TQM / TQM / ATW).
+    assert max(current, key=current.get) == "BCP"
+    assert min(correct, key=correct.get) == "MNG"
     assert max(correct, key=correct.get) == "ATW"
+    assert sorted(current, key=current.get)[:2] == ["MNG", "ATW"]  # most volatile looks calm
 
 
 @pytest.mark.parametrize("ticker", TICKERS)
@@ -113,7 +115,10 @@ def test_js_kpis_match_python_and_hand_calcs(run_js, client, closes):
         api = client.get(f"/api/analysis/{t}").get_json()
         roi = (c[-1] - c[0]) / c[0] * 100
         assert got[t]["roi"] == f"{'+' if roi >= 0 else ''}{roi:.2f}%"
-        assert got[t]["vol"] == f"{api['volatility_pct']:.1f}%"
+        # Display value vs the unrounded hand calculation (the API value is already rounded to
+        # 2 decimals, and rounding it again to 1 can differ, e.g. 4.6488 -> 4.65 -> "4.7").
+        assert got[t]["vol"] == f"{st.pstdev(c) / st.mean(c) * 100:.1f}%"
+        assert api["volatility_pct"] == round(st.pstdev(c) / st.mean(c) * 100, 2)
         assert got[t]["high"] == f"{max(c):.2f} MAD"   # max/min of CLOSES, not of maximo/minimo
         assert got[t]["low"] == f"{min(c):.2f} MAD"
 
@@ -135,27 +140,9 @@ def test_js_daily_variation_correct(run_js, closes):
     assert got == expected
 
 
-# ── JavaScript: js/main.js and js/compare.js data loading ───────────────────
-
-@pytest.mark.js
-def test_js_main_loadcsv_returns_no_rows_from_api(run_js, client, tmp_path):
-    """RECORDED AS-IS (audit P0-1): main.js parses the API's JSON as CSV → zero rows."""
-    api_body = tmp_path / "api_stocks_body.json"
-    api_body.write_bytes(client.get("/api/stocks").get_data())
-    assert run_js("js/main.js", "loadCSV().then(r => r.length)", fetch_override=api_body) == 0
-
-
-@pytest.mark.js
-def test_js_main_init_fails_before_rendering(run_js, client, tmp_path):
-    """RECORDED AS-IS (audit P0-1): init() logs an error; the table keeps its loading placeholder."""
-    api_body = tmp_path / "api_stocks_body.json"
-    api_body.write_bytes(client.get("/api/stocks").get_data())
-    got = run_js("js/main.js",
-                 "init().then(() => ({errors: __errors, table: __elements.stocksTableBody?.innerHTML ?? null}))",
-                 fetch_override=api_body)
-    assert len(got["errors"]) == 1 and "Error cargando datos" in got["errors"][0]
-    assert not got["table"]  # renderTable never ran
-
+# ── JavaScript: js/compare.js data loading ──────────────────────────────────
+# Phase 1: the two Phase 0 tests that recorded the main.js JSON-as-CSV bug (audit P0-1)
+# were replaced by tests of the fixed behaviour in tests/test_phase1_frontend.py.
 
 @pytest.mark.js
 def test_js_compare_positional_columns_currently_correct(run_js, csv_rows):

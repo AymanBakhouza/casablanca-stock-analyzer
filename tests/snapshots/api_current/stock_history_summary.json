@@ -1,191 +1,191 @@
 {
   "ATW": {
-    "count": 262,
+    "count": 246,
     "first": {
-      "apertura": 547.24,
-      "cierre": 547.87,
-      "fecha": "2024-01-01",
-      "fecha_carga": "2026-05-09",
-      "maximo": 558.74,
-      "minimo": 537.28,
+      "apertura": 540.0,
+      "cierre": 545.89,
+      "fecha": "2024-01-02",
+      "fecha_carga": "2026-12-08",
+      "maximo": 545.99,
+      "minimo": 539.1,
       "nombre_empresa": "Attijariwafa Bank",
       "sector": "Banca",
       "ticker": "ATW",
-      "volumen": 393395
+      "volumen": 386769
     },
     "last": {
-      "apertura": 747.98,
-      "cierre": 755.34,
+      "apertura": 457.1,
+      "cierre": 458.53,
       "fecha": "2024-12-31",
-      "fecha_carga": "2026-05-09",
-      "maximo": 764.38,
-      "minimo": 753.1,
+      "fecha_carga": "2026-12-08",
+      "maximo": 461.35,
+      "minimo": 456.65,
       "nombre_empresa": "Attijariwafa Bank",
       "sector": "Banca",
       "ticker": "ATW",
-      "volumen": 340170
+      "volumen": 230270
     }
   },
   "BCP": {
-    "count": 262,
+    "count": 246,
     "first": {
-      "apertura": 313.09,
-      "cierre": 312.69,
-      "fecha": "2024-01-01",
-      "fecha_carga": "2026-05-09",
-      "maximo": 316.41,
-      "minimo": 311.8,
+      "apertura": 310.0,
+      "cierre": 307.84,
+      "fecha": "2024-01-02",
+      "fecha_carga": "2026-12-08",
+      "maximo": 314.23,
+      "minimo": 306.66,
       "nombre_empresa": "Banque Centrale Populaire",
       "sector": "Banca",
       "ticker": "BCP",
-      "volumen": 321793
+      "volumen": 72962
     },
     "last": {
-      "apertura": 442.74,
-      "cierre": 441.88,
+      "apertura": 220.29,
+      "cierre": 215.51,
       "fecha": "2024-12-31",
-      "fecha_carga": "2026-05-09",
-      "maximo": 447.45,
-      "minimo": 441.31,
+      "fecha_carga": "2026-12-08",
+      "maximo": 220.91,
+      "minimo": 212.57,
       "nombre_empresa": "Banque Centrale Populaire",
       "sector": "Banca",
       "ticker": "BCP",
-      "volumen": 302410
+      "volumen": 284583
     }
   },
   "CIH": {
-    "count": 262,
+    "count": 246,
     "first": {
-      "apertura": 348.21,
-      "cierre": 346.19,
-      "fecha": "2024-01-01",
-      "fecha_carga": "2026-05-09",
-      "maximo": 352.84,
-      "minimo": 345.31,
+      "apertura": 340.0,
+      "cierre": 342.61,
+      "fecha": "2024-01-02",
+      "fecha_carga": "2026-12-08",
+      "maximo": 345.64,
+      "minimo": 339.63,
       "nombre_empresa": "CIH Bank",
       "sector": "Banca",
       "ticker": "CIH",
-      "volumen": 350662
+      "volumen": 276304
     },
     "last": {
-      "apertura": 262.8,
-      "cierre": 262.5,
+      "apertura": 429.0,
+      "cierre": 438.66,
       "fecha": "2024-12-31",
-      "fecha_carga": "2026-05-09",
-      "maximo": 263.82,
-      "minimo": 260.12,
+      "fecha_carga": "2026-12-08",
+      "maximo": 440.75,
+      "minimo": 424.87,
       "nombre_empresa": "CIH Bank",
       "sector": "Banca",
       "ticker": "CIH",
-      "volumen": 208153
+      "volumen": 146256
     }
   },
   "IAM": {
-    "count": 262,
+    "count": 246,
     "first": {
-      "apertura": 128.74,
-      "cierre": 128.76,
-      "fecha": "2024-01-01",
-      "fecha_carga": "2026-05-09",
-      "maximo": 129.22,
-      "minimo": 127.22,
+      "apertura": 128.0,
+      "cierre": 128.47,
+      "fecha": "2024-01-02",
+      "fecha_carga": "2026-12-08",
+      "maximo": 129.27,
+      "minimo": 127.42,
       "nombre_empresa": "Maroc Telecom",
       "sector": "Telecomunicaciones",
       "ticker": "IAM",
-      "volumen": 322250
+      "volumen": 52113
     },
     "last": {
-      "apertura": 126.7,
-      "cierre": 127.26,
+      "apertura": 147.56,
+      "cierre": 149.28,
       "fecha": "2024-12-31",
-      "fecha_carga": "2026-05-09",
-      "maximo": 128.38,
-      "minimo": 126.12,
+      "fecha_carga": "2026-12-08",
+      "maximo": 149.6,
+      "minimo": 147.13,
       "nombre_empresa": "Maroc Telecom",
       "sector": "Telecomunicaciones",
       "ticker": "IAM",
-      "volumen": 355453
+      "volumen": 210478
     }
   },
   "LBV": {
-    "count": 262,
+    "count": 246,
     "first": {
-      "apertura": 4730.82,
-      "cierre": 4765.95,
-      "fecha": "2024-01-01",
-      "fecha_carga": "2026-05-09",
-      "maximo": 4773.33,
-      "minimo": 4711.6,
+      "apertura": 4800.0,
+      "cierre": 4880.84,
+      "fecha": "2024-01-02",
+      "fecha_carga": "2026-12-08",
+      "maximo": 4890.82,
+      "minimo": 4796.91,
       "nombre_empresa": "Label Vie",
       "sector": "Distribución",
       "ticker": "LBV",
-      "volumen": 159725
+      "volumen": 459039
     },
     "last": {
-      "apertura": 4429.74,
-      "cierre": 4419.16,
+      "apertura": 4877.98,
+      "cierre": 4924.68,
       "fecha": "2024-12-31",
-      "fecha_carga": "2026-05-09",
-      "maximo": 4482.35,
-      "minimo": 4374.89,
+      "fecha_carga": "2026-12-08",
+      "maximo": 4938.38,
+      "minimo": 4865.97,
       "nombre_empresa": "Label Vie",
       "sector": "Distribución",
       "ticker": "LBV",
-      "volumen": 480136
+      "volumen": 422589
     }
   },
   "MNG": {
-    "count": 262,
+    "count": 246,
     "first": {
-      "apertura": 198.23,
-      "cierre": 196.47,
-      "fecha": "2024-01-01",
-      "fecha_carga": "2026-05-09",
-      "maximo": 196.91,
-      "minimo": 195.41,
+      "apertura": 198.0,
+      "cierre": 202.02,
+      "fecha": "2024-01-02",
+      "fecha_carga": "2026-12-08",
+      "maximo": 202.89,
+      "minimo": 197.19,
       "nombre_empresa": "Managem",
       "sector": "Minería",
       "ticker": "MNG",
-      "volumen": 195151
+      "volumen": 69822
     },
     "last": {
-      "apertura": 238.97,
-      "cierre": 239.05,
+      "apertura": 192.23,
+      "cierre": 191.11,
       "fecha": "2024-12-31",
-      "fecha_carga": "2026-05-09",
-      "maximo": 240.57,
-      "minimo": 234.82,
+      "fecha_carga": "2026-12-08",
+      "maximo": 193.47,
+      "minimo": 189.18,
       "nombre_empresa": "Managem",
       "sector": "Minería",
       "ticker": "MNG",
-      "volumen": 419442
+      "volumen": 190549
     }
   },
   "TQM": {
-    "count": 262,
+    "count": 246,
     "first": {
-      "apertura": 1036.55,
-      "cierre": 1031.77,
-      "fecha": "2024-01-01",
-      "fecha_carga": "2026-05-09",
-      "maximo": 1047.89,
-      "minimo": 1021.93,
+      "apertura": 1050.0,
+      "cierre": 1051.42,
+      "fecha": "2024-01-02",
+      "fecha_carga": "2026-12-08",
+      "maximo": 1061.42,
+      "minimo": 1045.21,
       "nombre_empresa": "Taqa Morocco",
       "sector": "Energía",
       "ticker": "TQM",
-      "volumen": 485310
+      "volumen": 332081
     },
     "last": {
-      "apertura": 1378.59,
-      "cierre": 1383.98,
+      "apertura": 1332.58,
+      "cierre": 1310.47,
       "fecha": "2024-12-31",
-      "fecha_carga": "2026-05-09",
-      "maximo": 1384.02,
-      "minimo": 1362.42,
+      "fecha_carga": "2026-12-08",
+      "maximo": 1334.38,
+      "minimo": 1310.05,
       "nombre_empresa": "Taqa Morocco",
       "sector": "Energía",
       "ticker": "TQM",
-      "volumen": 207190
+      "volumen": 323683
     }
   }
 }

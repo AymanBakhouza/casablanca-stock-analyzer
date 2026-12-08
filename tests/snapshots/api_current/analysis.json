@@ -1,58 +1,58 @@
 {
   "ATW": {
-    "moving_avg_20d": 760.68,
-    "prediction_next": 755.87,
-    "roi_2024": 37.87,
+    "moving_avg_20d": 485.2,
+    "prediction_next": 458.29,
+    "roi_2024": -16.0,
     "ticker": "ATW",
-    "trend": "alcista",
-    "volatility_pct": 8.18
+    "trend": "bajista",
+    "volatility_pct": 4.65
   },
   "BCP": {
-    "moving_avg_20d": 439.15,
-    "prediction_next": 442.34,
-    "roi_2024": 41.32,
+    "moving_avg_20d": 215.36,
+    "prediction_next": 215.13,
+    "roi_2024": -29.99,
     "ticker": "BCP",
-    "trend": "alcista",
-    "volatility_pct": 10.07
+    "trend": "bajista",
+    "volatility_pct": 12.79
   },
   "CIH": {
-    "moving_avg_20d": 259.94,
-    "prediction_next": 262.18,
-    "roi_2024": -24.17,
+    "moving_avg_20d": 421.17,
+    "prediction_next": 439.11,
+    "roi_2024": 28.03,
     "ticker": "CIH",
-    "trend": "bajista",
-    "volatility_pct": 9.83
+    "trend": "alcista",
+    "volatility_pct": 8.76
   },
   "IAM": {
-    "moving_avg_20d": 125.73,
-    "prediction_next": 127.27,
-    "roi_2024": -1.16,
+    "moving_avg_20d": 141.89,
+    "prediction_next": 149.36,
+    "roi_2024": 16.2,
     "ticker": "IAM",
     "trend": "alcista",
-    "volatility_pct": 5.66
+    "volatility_pct": 5.9
   },
   "LBV": {
-    "moving_avg_20d": 4335.53,
-    "prediction_next": 4415.32,
-    "roi_2024": -7.28,
+    "moving_avg_20d": 4920.68,
+    "prediction_next": 4922.46,
+    "roi_2024": 0.9,
     "ticker": "LBV",
     "trend": "bajista",
-    "volatility_pct": 8.24
+    "volatility_pct": 8.05
   },
   "MNG": {
-    "moving_avg_20d": 233.14,
-    "prediction_next": 239.22,
-    "roi_2024": 21.67,
+    "moving_avg_20d": 194.93,
+    "prediction_next": 191.13,
+    "roi_2024": -5.4,
     "ticker": "MNG",
     "trend": "alcista",
-    "volatility_pct": 7.54
+    "volatility_pct": 3.73
   },
   "TQM": {
-    "moving_avg_20d": 1355.44,
-    "prediction_next": 1385.75,
-    "roi_2024": 34.14,
+    "moving_avg_20d": 1312.62,
+    "prediction_next": 1311.37,
+    "roi_2024": 24.64,
     "ticker": "TQM",
     "trend": "alcista",
-    "volatility_pct": 11.72
+    "volatility_pct": 8.13
   }
 }

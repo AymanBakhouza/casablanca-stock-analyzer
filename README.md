@@ -2,22 +2,26 @@
 
 🌐 **Live Demo:** https://aymanbakhouza.github.io/casablanca-stock-analyzer
 
-Una aplicación web profesional para analizar y visualizar datos de la **Bolsa de Casablanca (CSE)** con análisis técnico avanzado.
+Una aplicación web para analizar y visualizar datos de las principales empresas de la **Bolsa de Casablanca (CSE)** con análisis técnico básico.
+
+> ⚠️ **Datos simulados.** Proyecto académico: los precios se generan artificialmente
+> (`fetch_data.py`, paseo aleatorio con semilla fija) y **no son cotizaciones reales** de la
+> Bolsa de Casablanca. Sirven solo para demostrar la aplicación; no constituyen asesoramiento financiero.
 
 ## ✨ Características
 
-- 📈 Gráficos interactivos en tiempo real
-- 📊 Análisis técnico (Media Móvil 20d, Volatilidad, ROI)
-- 🔮 Predicciones de precios basadas en tendencias
+- 📈 Gráficos interactivos de precios (año 2024, datos simulados)
+- 📊 Análisis técnico (Media Móvil 20d, Volatilidad, rentabilidad del periodo)
 - 🔄 Comparador de acciones (2 empresas simultáneamente)
-- 💾 Base de datos SQLite integrada
+- 🧾 API JSON documentada (Flask en local, instantáneas estáticas en GitHub Pages)
 - 📱 Diseño responsive y moderno
 
 ## 🛠️ Tech Stack
 
 **Frontend:** HTML5, CSS3, JavaScript, Chart.js  
-**Backend:** Flask (Python), SQLite, pandas, numpy  
-**Deployment:** GitHub Pages  
+**Backend:** Flask (Python), SQLite (fuente de datos de la API), pandas, numpy  
+**Tests:** pytest (+ Node.js opcional para las pruebas del frontend)  
+**Deployment:** GitHub Pages (instantáneas JSON estáticas)  
 
 ## 📊 Empresas Incluidas
 
@@ -40,37 +44,106 @@ Abre: https://aymanbakhouza.github.io/casablanca-stock-analyzer
 - Mercado: Resumen de todas las empresas con KPIs
 - Análisis: Datos detallados, gráficos y análisis por empresa
 - Comparar: Compara 2 empresas simultáneamente en un chart
+- Watchlist: Acceso rápido a cada empresa
 
-### Backend Local (Flask API)
+El frontend no necesita servidor: lee las instantáneas JSON de `data/api/v1/`.
+En local, sírvelo desde la raíz del proyecto (abrir los `.html` con `file://` no funciona):
+
+```bash
+python3 -m http.server 8000   # → http://localhost:8000
+```
+
+### Instalación (Python ≥ 3.11)
+
+```bash
+python3 -m venv venv && source venv/bin/activate
+pip install -r requirements-dev.txt
+```
+
+### Backend local (Flask API)
+
 ```bash
 cd backend
-pip3 install flask flask-cors pandas numpy
 python3 app.py
 ```
 
-**Endpoints:**
-- `GET /api/stocks` — Lista todas las empresas
-- `GET /api/stock/<ticker>` — Datos históricos (ej: /api/stock/ATW)
-- `GET /api/analysis/<ticker>` — Análisis avanzado (MA, volatility, predicción)
+**API v1 (recomendada)** — contrato completo en [`docs/API_CONTRACT.md`](docs/API_CONTRACT.md):
+
+| Endpoint | Instantánea estática equivalente |
+|---|---|
+| `GET /api/v1/meta` | `data/api/v1/meta.json` |
+| `GET /api/v1/companies` | `data/api/v1/companies.json` |
+| `GET /api/v1/prices/<TICKER>` | `data/api/v1/prices/<TICKER>.json` |
+
+Los errores de `/api/v1` son JSON: `{"error": {"code": "TICKER_NOT_FOUND", "message": "..."}}`.
+
+**Endpoints legacy (obsoletos, se mantienen temporalmente por compatibilidad):**
+`GET /api/stocks`, `GET /api/stock/<ticker>`, `GET /api/analysis/<ticker>`.
+Sus respuestas no cambian; ver la sección *Legacy endpoints* de `docs/API_CONTRACT.md`.
+
+### Instantáneas estáticas
+
+Se generan desde la base SQLite con el mismo código que usa Flask:
+
+```bash
+python3 scripts/export_static_api.py           # regenerar data/api/v1/
+python3 scripts/export_static_api.py --check   # comprobar que están al día
+```
+
+### Datos: CSV → SQLite
+
+`data/stocks.csv` (datos **simulados**) es solo la entrada. La aplicación lee únicamente
+SQLite (`backend/casabourse.db`). Detalles: [`docs/DATA_PIPELINE.md`](docs/DATA_PIPELINE.md).
+
+```bash
+python3 fetch_data.py              # regenerar los datos simulados (semilla fija)
+python3 scripts/db.py init         # migrar el esquema e importar el CSV (validado, transaccional)
+python3 scripts/db.py status       # versión del esquema y número de filas
+```
+
+### Tests y validación de datos
+
+```bash
+pytest                                                       # suite completa
+python3 scripts/validate_data.py --db backend/casabourse.db  # informe de calidad (solo lectura)
+```
+
+Estado de referencia y problemas conocidos: [`docs/BASELINE.md`](docs/BASELINE.md).
 
 ## 📁 Estructura del Proyecto
 
 
+```
 casablanca-stock-analyzer/
-├── index.html / stock.html / compare.html
+├── index.html / stock.html / compare.html / watchlist.html
 ├── css/
 │   ├── style.css
 │   └── stock.css
 ├── js/
+│   ├── api.js          # acceso a datos (contrato API v1)
 │   ├── main.js
 │   ├── stock.js
-│   └── compare.js
+│   ├── compare.js
+│   └── watchlist.js
 ├── data/
-│   └── stocks.csv
+│   ├── stocks.csv      # datos simulados (entrada de la ingesta)
+│   ├── calendar/       # calendario de festivos de la bolsa
+│   └── api/v1/         # instantáneas JSON estáticas
 ├── backend/
-│   ├── app.py
-│   └── casabourse.db
+│   ├── app.py          # Flask: API v1 + endpoints legacy
+│   ├── paths.py / database.py / ingest.py / repository.py / market_calendar.py
+│   ├── models/contract.py
+│   ├── routes/api_v1.py
+│   └── casabourse.db   # fuente de datos de la aplicación (esquema v2)
+├── scripts/
+│   ├── db.py           # migraciones e ingesta
+│   ├── export_static_api.py
+│   └── validate_data.py
+├── tests/
+├── docs/
+├── fetch_data.py       # genera los datos simulados
 └── README.md
+```
 
 ## 👨‍💻 Autor
 

@@ -1,0 +1,36 @@
+{
+  "description": "Non-trading weekdays of the Casablanca Stock Exchange used by the synthetic data generator and the validator. Saturdays and Sundays are always non-trading. See docs/DATA_PIPELINE.md.",
+  "fixed": [
+    {"month": 1,  "day": 1,  "name": "New Year's Day"},
+    {"month": 1,  "day": 11, "name": "Independence Manifesto Day"},
+    {"month": 1,  "day": 14, "name": "Amazigh New Year", "since": 2024},
+    {"month": 5,  "day": 1,  "name": "Labour Day"},
+    {"month": 7,  "day": 30, "name": "Throne Day"},
+    {"month": 8,  "day": 14, "name": "Oued Ed-Dahab Day"},
+    {"month": 8,  "day": 20, "name": "Revolution of the King and the People"},
+    {"month": 8,  "day": 21, "name": "Youth Day"},
+    {"month": 11, "day": 6,  "name": "Green March"},
+    {"month": 11, "day": 18, "name": "Independence Day"}
+  ],
+  "movable": {
+    "2024": {
+      "status": "verified",
+      "source": {
+        "publisher": "Bourse de Casablanca",
+        "notice": "AV-2024-035",
+        "published_on": "2024-04-08"
+      },
+      "note": "Lunar holidays per notice AV-2024-035. The notice gave Islamic New Year as 7 July, movable by one day; the Ministry of Habous and Islamic Affairs announced on 6 July 2024 that 1 Muharram 1446 was Sunday 7 July 2024, so it fell on a weekend and caused no weekday closure (Monday 8 July 2024 was a trading session).",
+      "dates": [
+        {"date": "2024-04-10", "name": "Eid al-Fitr (day 1)"},
+        {"date": "2024-04-11", "name": "Eid al-Fitr (day 2)"},
+        {"date": "2024-04-12", "name": "Eid al-Fitr (day 3)"},
+        {"date": "2024-06-17", "name": "Eid al-Adha (day 1)"},
+        {"date": "2024-06-18", "name": "Eid al-Adha (day 2)"},
+        {"date": "2024-07-07", "name": "Islamic New Year 1446 (Sunday)"},
+        {"date": "2024-09-16", "name": "Mawlid (day 1)"},
+        {"date": "2024-09-17", "name": "Mawlid (day 2)"}
+      ]
+    }
+  }
+}

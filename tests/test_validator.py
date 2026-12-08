@@ -97,24 +97,20 @@ def test_validate_db_is_read_only_and_detects_mismatch(tmp_path):
     assert sha256(db) == before
 
 
-# ── Baseline: current data quality, recorded (not endorsed) ──────────────
-# These numbers describe the synthetic CSV as of Phase 0. They are expected to
-# change when the generator is fixed (Phase 2); update them deliberately then.
+# ── Baseline: current data quality ────────────────────────────────────────
+# Phase 0 recorded 1834 rows with 481 OHLC errors and 63 holiday rows (audit P0-5, P1-9).
+# Phase 2 regenerated the CSV with the fixed generator and the exchange calendar.
 
 def test_baseline_csv_shape(csv_rows):
     report = validate_rows(list(csv_rows[0].keys()), csv_rows)
-    assert report.row_count == 1834
+    assert report.row_count == 1722  # 7 tickers × 246 trading days
     assert report.tickers == TICKERS
-    assert report.date_range == ("2024-01-01", "2024-12-31")
+    assert report.date_range == ("2024-01-02", "2024-12-31")
 
 
 def test_baseline_csv_known_issues(csv_rows):
     report = validate_rows(list(csv_rows[0].keys()), csv_rows)
-    assert report.counts() == {
-        "high_below_open_close": 239,   # audit P0-5
-        "low_above_open_close": 242,    # audit P0-5
-        "fixed_public_holiday": 63,     # audit P1-9: 9 weekday holidays × 7 tickers
-    }
+    assert report.counts() == {}  # Phase 2: no OHLC errors, no rows on exchange holidays
 
 
 def test_baseline_db_matches_csv(csv_rows):
@@ -125,8 +121,11 @@ def test_baseline_db_matches_csv(csv_rows):
 
 
 def test_cli_exit_codes(capsys, tmp_path):
-    assert main(["--csv", str(CSV_PATH), "--db", str(DB_PATH)]) == 1  # current data has errors
-    assert "RESULT: FAIL" in capsys.readouterr().out
+    assert main(["--csv", str(CSV_PATH), "--db", str(DB_PATH)]) == 0  # Phase 2: data is clean
+    assert "RESULT: PASS" in capsys.readouterr().out
+    bad = tmp_path / "bad.csv"
+    bad.write_text(",".join(HEADER) + "\n2024-01-02,AAA,Acme,Test,10,9,9,10.5,100\n")
+    assert main(["--csv", str(bad)]) == 1
     assert main(["--csv", str(tmp_path / "missing.csv")]) == 2
     clean = tmp_path / "clean.csv"
     clean.write_text(",".join(HEADER) + "\n2024-01-02,AAA,Acme,Test,10,11,9,10.5,100\n")
@@ -134,7 +133,12 @@ def test_cli_exit_codes(capsys, tmp_path):
 
 
 def test_protected_file_hashes_match_baseline():
-    """Guards against accidental regeneration. Update only in an approved data phase."""
-    assert sha256(CSV_PATH) == "05becfa455ccc83fb2c6786454c5d1868c616c04a0637924ab96171d86be9c9b"
-    assert sha256(DB_PATH) == "e68b0cca7d25ae014c8a9c4baf669dcb669b4cdeb9d883fbd5ab8e462839aa51"
+    """Guards against accidental regeneration. Update only in an approved data phase.
+
+    Phase 2: the CSV is reproducible (seed 42, --generated-on 2026-12-08). The DB file holds
+    migration/ingestion timestamps, so its bytes are not pinned; its content is checked
+    against the CSV in test_baseline_db_matches_csv and tests/test_phase2_database.py.
+    """
+    assert sha256(CSV_PATH) == "037495d2658dd3b6740e571b63c1eb6c6a849b3cce4b7a1813c33860875350f9"
+    assert DB_PATH.exists()
     assert (ROOT / "fetch_data.py").exists()
