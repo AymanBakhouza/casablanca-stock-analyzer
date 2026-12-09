@@ -75,7 +75,8 @@ function renderChart(rows, metrics, ticker, animate = true) {
   const color   = CasaUI.colorFor(ticker);
   const view    = VIEWS[chartState.view];
   const isPrice = chartState.view === 'price';
-  const labels  = rows.map(r => r.date.slice(5));
+  // Phase 6.6: fechas en español; eje DD/MM y título del tooltip DD/MM/AAAA (ambas vistas).
+  const labels  = rows.map(r => fmtDate(r.date).slice(0, 5));
   const values  = isPrice ? rows.map(r => r.close) : metrics.series.cumulative_price_return_pct;
   const shownSmas = isPrice ? SMA_WINDOWS.filter(k => chartState.sma[k]) : [];
 
@@ -138,11 +139,16 @@ function renderChart(rows, metrics, ticker, animate = true) {
       ...(animate ? {} : { animation: false }),
       plugins: {
         legend: { display: false },
-        tooltip: CasaUI.tooltip(
-          item => (item.dataset.dailyPct !== undefined
-            ? `  ${item.dataset.label}: ${fmtPct(item.dataset.dailyPct)} en la sesión`
-            : `  ${item.dataset.label}: ${view.value(item.parsed.y)}`),
-          { filter: item => item.parsed.y !== null && item.parsed.y !== undefined }),
+        // extra va al nivel superior del tooltip: title y label juntos en callbacks.
+        tooltip: CasaUI.tooltip(null, {
+          filter: item => item.parsed.y !== null && item.parsed.y !== undefined,
+          callbacks: {
+            title: items => (items.length ? fmtDate(rows[items[0].dataIndex].date) : ''),
+            label: item => (item.dataset.dailyPct !== undefined
+              ? `  ${item.dataset.label}: ${fmtPct(item.dataset.dailyPct)} en la sesión`
+              : `  ${item.dataset.label}: ${view.value(item.parsed.y)}`),
+          },
+        }),
       },
       scales: CasaUI.axes(view.tick),
     })

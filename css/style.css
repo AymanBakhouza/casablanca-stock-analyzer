@@ -193,6 +193,9 @@ button { cursor: pointer; border: none; background: none; font-family: inherit; 
 }
 
 .nav-brand { display: flex; align-items: center; gap: var(--space-2); }
+/* Phase 6.6: la marca enlaza a Mercado (index.html). */
+a.nav-brand { border-radius: var(--radius-xs); }
+a.nav-brand:hover .brand-accent { color: var(--text); }
 .brand-icon { font-size: var(--fs-lg); color: var(--text-muted); }
 .brand-name {
   font-family: var(--font-display);
@@ -514,7 +517,7 @@ button { cursor: pointer; border: none; background: none; font-family: inherit; 
   border-top: 1px solid var(--border);
   text-align: center;
 }
-.footer .nav-brand { justify-content: center; margin-bottom: var(--space-2); }
+.footer .nav-brand { display: inline-flex; justify-content: center; margin-bottom: var(--space-2); }
 .footer-text {
   font-size: var(--fs-sm);
   color: var(--text-dim);
