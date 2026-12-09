@@ -12,6 +12,11 @@ import pytest
 
 from conftest import ROOT, TICKERS, es_mad, es_num, es_pct
 
+
+def es_date(iso):
+    y, m, d = iso.split("-")
+    return f"{d}/{m}/{y}"  # Phase 6.3: dates shown as CasaUI.fmtDate
+
 V1 = ROOT / "data" / "api" / "v1"
 STOCK = "js/api.js,js/common.js,js/stock.js"
 HOME = "js/api.js,js/common.js,js/main.js"
@@ -53,22 +58,25 @@ def test_stock_page_displays_backend_metrics(run_js, csv_rows, ticker):
     got = stock_page(run_js, ticker)
     t = got["text"]
     assert got["errors"] == []
-    assert got["fetched"] == ["data/api/v1/companies.json",
+    # Phase 6.3 (D1): the summary is read once for the cross-company medians.
+    assert got["fetched"] == ["data/api/v1/companies.json", "data/api/v1/summary.json",
                               f"data/api/v1/prices/{ticker}.json", f"data/api/v1/metrics/{ticker}.json"]
     assert t["kpiOpen"] == es_mad(m['first_close']) and t["kpiClose"] == es_mad(m['last_close'])
     assert t["kpiROI"] == pct(m["price_return_pct"])
-    assert t["kpiHigh"] == es_mad(m['period_high']) and t["kpiHighDate"] == m["period_high_date"]
-    assert t["kpiLow"] == es_mad(m['period_low']) and t["kpiLowDate"] == m["period_low_date"]
+    assert t["kpiHigh"] == es_mad(m['period_high']) and t["kpiHighDate"] == "Intradía, " + es_date(m["period_high_date"])
+    assert t["kpiLow"] == es_mad(m['period_low']) and t["kpiLowDate"] == "Intradía, " + es_date(m["period_low_date"])
     assert t["kpiVol"] == pct(m["volatility_annualized_pct"], signed=False)
     assert t["kpiDrawdown"] == pct(m["max_drawdown_pct"], signed=False)
-    assert t["kpiDrawdownDates"] == f"{m['max_drawdown_peak_date']} → {m['max_drawdown_trough_date']}"
+    assert t["kpiDrawdownDates"] == f"{es_date(m['max_drawdown_peak_date'])} → {es_date(m['max_drawdown_trough_date'])}"
     labels = {"alcista": "Alcista", "bajista": "Bajista", "mixta": "Mixta"}
     assert t["kpiTrend"] == labels[m["trend_state"]["state"]] and got["trendTitle"] == m["trend_state"]["rule"]
     assert t["currentPrice"] == es_num(m['last_close'])
     assert t["priceChange"] == pct(m["series"]["daily_return_pct"][-1])
-    # Annualized return is null for < 1 year of data (decision A): the sub-line stays hidden.
+    # Annualized return is null for < 1 year of data (decision A). Phase 6.3: the sub-line
+    # gives the reason instead of staying hidden.
     assert m["annualized_return_pct"] is None
-    assert got["annualizedHidden"] is True and t["kpiAnnualized"] == ""
+    assert got["annualizedHidden"] is False
+    assert t["kpiAnnualized"] == "Periodo inferior a un año: no se anualiza"
     # Chart: closes and SMA 20 straight from the API.
     assert got["sma"] == m["series"]["sma_20"]
     assert got["closes"] == [float(r["cierre"]) for r in csv_rows if r["ticker"] == ticker]

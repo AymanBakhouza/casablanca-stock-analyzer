@@ -64,57 +64,166 @@
         </div>
       </div>
 
-      <div class="kpi-grid">
-        <div class="kpi">
-          <div class="kpi-label">Precio Inicial 2024</div>
-          <div class="kpi-value" id="kpiOpen">—</div>
+      <!-- Phase 6.3: análisis por bloques. Todas las cifras llegan calculadas desde la API. -->
+      <section class="analysis-block" aria-labelledby="returnTitle">
+        <h2 class="block-title" id="returnTitle">Rentabilidad del periodo</h2>
+        <div class="kpi-grid kpi-grid--5">
+          <div class="kpi">
+            <div class="kpi-label">Precio Inicial 2024</div>
+            <div class="kpi-value" id="kpiOpen">—</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">Precio Final 2024</div>
+            <div class="kpi-value" id="kpiClose">—</div>
+          </div>
+          <div class="kpi kpi--highlight">
+            <div class="kpi-label">Rentabilidad (precio) 2024</div>
+            <div class="kpi-value" id="kpiROI">—</div>
+            <div class="kpi-sub" id="kpiAnnualized"></div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">Máximo del periodo</div>
+            <div class="kpi-value" id="kpiHigh">—</div>
+            <div class="kpi-sub" id="kpiHighDate"></div>
+            <div class="kpi-sub" id="kpiHighestClose"></div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">Mínimo del periodo</div>
+            <div class="kpi-value" id="kpiLow">—</div>
+            <div class="kpi-sub" id="kpiLowDate"></div>
+            <div class="kpi-sub" id="kpiLowestClose"></div>
+          </div>
         </div>
-        <div class="kpi">
-          <div class="kpi-label">Precio Final 2024</div>
-          <div class="kpi-value" id="kpiClose">—</div>
-        </div>
-        <div class="kpi kpi--highlight">
-          <div class="kpi-label">Rentabilidad (precio) 2024</div>
-          <div class="kpi-value" id="kpiROI">—</div>
-          <div class="kpi-sub" id="kpiAnnualized" hidden></div>
-        </div>
-        <div class="kpi">
-          <div class="kpi-label">Máximo del periodo</div>
-          <div class="kpi-value" id="kpiHigh">—</div>
-          <div class="kpi-sub" id="kpiHighDate"></div>
-        </div>
-        <div class="kpi">
-          <div class="kpi-label">Mínimo del periodo</div>
-          <div class="kpi-value" id="kpiLow">—</div>
-          <div class="kpi-sub" id="kpiLowDate"></div>
-        </div>
-        <div class="kpi">
-          <div class="kpi-label">Volatilidad anualizada</div>
-          <div class="kpi-value" id="kpiVol">—</div>
-        </div>
-        <div class="kpi">
-          <div class="kpi-label">Máx. drawdown</div>
-          <div class="kpi-value" id="kpiDrawdown">—</div>
-          <div class="kpi-sub" id="kpiDrawdownDates"></div>
-        </div>
-        <div class="kpi">
-          <div class="kpi-label">Tendencia (SMA 50/200)</div>
-          <div class="kpi-value" id="kpiTrend">—</div>
-        </div>
+      </section>
+
+      <div class="analysis-row">
+        <section class="analysis-block" aria-labelledby="riskTitle">
+          <h2 class="block-title" id="riskTitle">Riesgo</h2>
+          <div class="kpi-grid kpi-grid--3">
+            <div class="kpi">
+              <div class="kpi-label">Volatilidad anualizada</div>
+              <div class="kpi-value" id="kpiVol">—</div>
+              <div class="kpi-sub" id="kpiVolCompare"></div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-label">Máx. drawdown</div>
+              <div class="kpi-value" id="kpiDrawdown">—</div>
+              <div class="kpi-sub" id="kpiDrawdownDates"></div>
+              <div class="kpi-sub" id="kpiDrawdownCompare"></div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-label">Drawdown actual</div>
+              <div class="kpi-value" id="kpiCurrentDrawdown">—</div>
+              <div class="kpi-sub" id="kpiCurrentDrawdownNote"></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="analysis-block" aria-labelledby="sessionsTitle">
+          <h2 class="block-title" id="sessionsTitle">Sesiones</h2>
+          <div class="kpi-grid kpi-grid--3">
+            <div class="kpi">
+              <div class="kpi-label">Mejor día</div>
+              <div class="kpi-value" id="kpiBestDay">—</div>
+              <div class="kpi-sub" id="kpiBestDayDate"></div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-label">Peor día</div>
+              <div class="kpi-value" id="kpiWorstDay">—</div>
+              <div class="kpi-sub" id="kpiWorstDayDate"></div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-label">Sesiones al alza</div>
+              <div class="kpi-value" id="kpiPositiveDays">—</div>
+              <div class="kpi-sub" id="kpiPositiveDaysCount"></div>
+            </div>
+          </div>
+        </section>
       </div>
+
+      <section class="analysis-block" aria-labelledby="trendTitle">
+        <h2 class="block-title" id="trendTitle">Tendencia y medias móviles</h2>
+        <div class="kpi-grid">
+          <div class="kpi">
+            <div class="kpi-label">Tendencia (SMA 50/200)</div>
+            <div class="kpi-value" id="kpiTrend">—</div>
+            <div class="kpi-sub">Estado actual, no una previsión</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">SMA 20</div>
+            <div class="kpi-value" id="kpiSma20">—</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">SMA 50</div>
+            <div class="kpi-value" id="kpiSma50">—</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">SMA 200</div>
+            <div class="kpi-value" id="kpiSma200">—</div>
+          </div>
+        </div>
+      </section>
 
       <div class="chart-block">
         <div class="chart-block-header">
           <h2 class="section-title">Evolución del precio</h2>
           <div class="ma-legend">
-            <span class="legend-item"><span class="legend-dot" id="legendPrice"></span> Precio cierre</span>
-            <span class="legend-item"><span class="legend-dot" id="legendSma"></span> Media móvil 20 días</span>
+            <span class="legend-item"><span class="legend-dot" id="legendPrice"></span> <span id="legendPriceLabel">Precio cierre</span></span>
+            <span class="legend-item" id="legendItemSma20"><span class="legend-dot" id="legendSma"></span> Media móvil 20 días</span>
+            <span class="legend-item" id="legendItemSma50" hidden><span class="legend-dot" id="legendSma50"></span> Media móvil 50 días</span>
+            <span class="legend-item" id="legendItemSma200" hidden><span class="legend-dot" id="legendSma200"></span> Media móvil 200 días</span>
+            <span class="legend-item"><span class="legend-dot" id="legendBest"></span> Mejor día</span>
+            <span class="legend-item"><span class="legend-dot" id="legendWorst"></span> Peor día</span>
           </div>
         </div>
+        <div class="chart-controls">
+          <div class="chart-control-group" role="group" aria-label="Vista del gráfico">
+            <button type="button" class="chip active" id="viewPrice" data-view="price" aria-pressed="true">Precio (MAD)</button>
+            <button type="button" class="chip" id="viewReturn" data-view="return" aria-pressed="false">Rentabilidad acumulada (%)</button>
+          </div>
+          <div class="chart-control-group" role="group" aria-label="Medias móviles">
+            <button type="button" class="chip active" id="toggleSma20" data-sma="20" aria-pressed="true">SMA 20</button>
+            <button type="button" class="chip" id="toggleSma50" data-sma="50" aria-pressed="false">SMA 50</button>
+            <button type="button" class="chip" id="toggleSma200" data-sma="200" aria-pressed="false">SMA 200</button>
+          </div>
+        </div>
+        <p class="chart-hint" id="chartHint"></p>
         <div class="chart-wrap chart-wrap--tall">
-          <canvas id="stockChart" role="img" aria-label="Precio de cierre diario y media móvil de 20 días (MAD)">Gráfico del precio de cierre diario y su media móvil de 20 días. Los últimos 30 días están en la tabla «Datos diarios».</canvas>
+          <canvas id="stockChart" role="img" aria-label="Precio de cierre diario y media móvil de 20 días (MAD)">Gráfico del precio de cierre diario y sus medias móviles. Los últimos 30 días están en la tabla «Datos diarios».</canvas>
         </div>
       </div>
+
+      <section class="analysis-block observations" aria-labelledby="observationsTitle">
+        <h2 class="section-title" id="observationsTitle">Observaciones</h2>
+        <ul class="observation-list" id="observationList">
+          <li>Cargando datos...</li>
+        </ul>
+        <p class="observation-note">Observaciones generadas automáticamente a partir de los datos simulados de 2024. Describen el pasado; no son previsiones ni recomendaciones de inversión.</p>
+      </section>
+
+      <details class="definitions">
+        <summary>Definiciones de las métricas</summary>
+        <dl>
+          <dt>Rentabilidad (precio)</dt>
+          <dd>(Último cierre − primer cierre) / primer cierre. Solo precio: no incluye dividendos. No se anualiza un periodo inferior a un año (252 sesiones).</dd>
+          <dt>Volatilidad anualizada</dt>
+          <dd>Desviación típica muestral de las rentabilidades logarítmicas diarias × √252 (convención de 252 sesiones al año). Mide la dispersión de los movimientos diarios, en ambos sentidos.</dd>
+          <dt>Máx. drawdown</dt>
+          <dd>La mayor caída del cierre desde un máximo anterior, con las fechas del máximo y del mínimo. Es negativo: cuanto más negativo, más profunda fue la caída.</dd>
+          <dt>Drawdown actual</dt>
+          <dd>Distancia del último cierre respecto al cierre más alto alcanzado hasta ese día. 0 % significa que el periodo terminó en su máximo.</dd>
+          <dt>Mejor y peor día</dt>
+          <dd>La mayor y la menor rentabilidad simple diaria (cierre frente al cierre anterior).</dd>
+          <dt>Sesiones al alza</dt>
+          <dd>Porcentaje de sesiones cuyo cierre superó al de la sesión anterior.</dd>
+          <dt>SMA 20, 50 y 200</dt>
+          <dd>Media de los últimos 20, 50 o 200 cierres, incluido el del día; no existe hasta reunir ese número de cierres.</dd>
+          <dt>Tendencia</dt>
+          <dd>Alcista: cierre &gt; SMA 50 &gt; SMA 200. Bajista: cierre &lt; SMA 50 &lt; SMA 200. Mixta: cualquier otro orden. Describe el estado actual; no es una previsión.</dd>
+          <dt>Comparación con la mediana</dt>
+          <dd>Posición de la empresa entre las empresas del proyecto (datos simulados). No es una calificación de riesgo ni una recomendación.</dd>
+        </dl>
+      </details>
 
       <div class="table-block">
         <div class="table-block-header">

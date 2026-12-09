@@ -133,7 +133,9 @@ def test_market_table_return_classes(run_js):
 @pytest.mark.parametrize("ticker", ["ATW", "IAM"])
 def test_legend_matches_lines(run_js, ticker):
     got = stock(run_js, f"?ticker={ticker}")
-    price, sma = got["datasets"]
+    # Phase 6.3: price, SMA 20, SMA 50, SMA 200, best-day and worst-day markers.
+    price, sma = got["datasets"][:2]
+    assert len(got["datasets"]) == 6
     assert got["legendPrice"] == price["color"] == TICKER_COLORS[ticker]
     # Phase 6.2 (D2): the moving average uses the neutral CHART_THEME.sma, never a company colour.
     assert got["legendSma"] == sma["color"] == re.search(r"sma: '(#[0-9a-f]{6})'", source("common.js")).group(1)
@@ -225,7 +227,7 @@ def test_all_chart_lines_are_straight(run_js):
                ".flatMap(c => c.config.data.datasets.map(d => d.tension));"
                " const r = t(); setView('price'); return r.concat(t()); })")
     tensions += run_js(COMPARE, compare)
-    assert len(tensions) == 2 + 2 + 4 and set(tensions) == {0}
+    assert len(tensions) == 2 + 6 + 4 and set(tensions) == {0}  # stock: 6 datasets (Phase 6.3)
 
 
 def test_no_smoothing_left_in_source():

@@ -149,13 +149,33 @@
   text-align: right;
 }
 
+/* ── Bloques de análisis (Phase 6.3) ── */
+.analysis-block { margin-bottom: var(--space-5); min-width: 0; }
+
+.analysis-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+.block-title {
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  color: var(--text-muted);
+  letter-spacing: var(--tracking-wide);
+  text-transform: uppercase;
+  margin-bottom: var(--space-3);
+}
+
 /* ── KPI ── */
 .kpi-grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: var(--space-3);
-  margin-bottom: var(--space-6);
 }
+.kpi-grid--5 { grid-template-columns: repeat(5, 1fr); }
+.kpi-grid--3 { grid-template-columns: repeat(3, 1fr); }
 
 .kpi {
   min-width: 0;
@@ -197,6 +217,8 @@
   color: var(--text-dim);
   margin-top: var(--space-2);
 }
+.kpi-sub + .kpi-sub { margin-top: var(--space-1); }
+.kpi-sub:empty { display: none; }
 
 .trend-alcista { color: var(--gain); }
 .trend-bajista { color: var(--loss); }
@@ -241,6 +263,90 @@
   border-radius: 50%;
   display: inline-block;
 }
+.legend-item[hidden] { display: none; }
+
+/* Vista del gráfico y medias móviles (Phase 6.3): botones neutros (.chip). */
+.chart-controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  margin-bottom: var(--space-3);
+}
+.chart-control-group { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.chart-control-group .chip:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.chart-control-group .chip:disabled:hover { border-color: var(--border); color: var(--text-muted); }
+
+.chart-hint {
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+  margin-bottom: var(--space-3);
+}
+
+/* ── Observaciones y definiciones (Phase 6.3): texto neutro ── */
+.observations {
+  background: var(--bg-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: var(--space-5);
+  margin-bottom: var(--space-6);
+}
+.observations .section-title { margin-bottom: var(--space-3); }
+
+.observation-list {
+  list-style: none;
+  display: grid;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+}
+.observation-list li {
+  position: relative;
+  padding-left: var(--space-4);
+  font-size: var(--fs-base);
+  line-height: var(--lh-base);
+  color: var(--text);
+}
+.observation-list li::before {
+  content: '·';
+  position: absolute;
+  left: var(--space-1);
+  color: var(--text-dim);
+}
+
+.observation-note {
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  color: var(--text-dim);
+  line-height: var(--lh-base);
+}
+
+.definitions {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: var(--space-3) var(--space-4);
+  margin-bottom: var(--space-6);
+}
+.definitions summary {
+  cursor: pointer;
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+  letter-spacing: var(--tracking);
+}
+.definitions summary:hover { color: var(--text); }
+.definitions dl {
+  display: grid;
+  grid-template-columns: minmax(0, 12rem) minmax(0, 1fr);
+  gap: var(--space-2) var(--space-4);
+  margin-top: var(--space-4);
+  font-size: var(--fs-md-sm);
+  line-height: var(--lh-base);
+}
+.definitions dt { font-family: var(--font-mono); color: var(--text); }
+.definitions dd { color: var(--text-muted); }
 
 /* ── Tabla diaria ── */
 .table-block { margin-bottom: var(--space-6); }
@@ -267,14 +373,18 @@
 
 /* ── Responsive ── */
 @media (max-width: 900px) {
-  .kpi-grid { grid-template-columns: repeat(3, 1fr); }
+  .kpi-grid, .kpi-grid--5 { grid-template-columns: repeat(3, 1fr); }
+  .analysis-row { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .definitions dl { grid-template-columns: minmax(0, 1fr); }
+  .definitions dd { margin-bottom: var(--space-2); }
   .company-hero { flex-direction: column; align-items: flex-start; }
   .company-price { justify-content: flex-start; }
   .price-caption { text-align: left; }
 }
 
 @media (max-width: 600px) {
-  .kpi-grid { grid-template-columns: repeat(2, 1fr); gap: var(--space-2); }
+  .kpi-grid, .kpi-grid--5, .kpi-grid--3 { grid-template-columns: repeat(2, 1fr); gap: var(--space-2); }
+  .observations { padding: var(--space-4); }
   .kpi { padding: var(--space-3); }
   .stock-page { padding: var(--space-5) 0 var(--space-7); }
   .ticker-selector { width: 100%; }

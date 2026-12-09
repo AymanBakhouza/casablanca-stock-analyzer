@@ -78,9 +78,10 @@ def test_static_series_equals_flask(served):
         assert static == served[t]
 
 
-def test_schema_version_is_1_2(client):
-    assert client.get("/api/v1/meta").get_json()["schema_version"] == "1.2"
-    assert json.loads((STATIC_V1 / "meta.json").read_text())["schema_version"] == "1.2"
+def test_schema_version_is_current(client):
+    # 1.2 introduced the series; 1.3 (Phase 6.3) only adds summary fields, so it is still served.
+    assert client.get("/api/v1/meta").get_json()["schema_version"] == "1.3"
+    assert json.loads((STATIC_V1 / "meta.json").read_text())["schema_version"] == "1.3"
 
 
 def test_series_is_documented(served):

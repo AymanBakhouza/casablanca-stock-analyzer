@@ -2,7 +2,7 @@
 
 | Part | Status | Enforced by |
 |---|---|---|
-| §1 Contract **v1.2** (`/api/v1`, `data/api/v1/*.json`) | **Implemented**: meta, companies, prices, errors (Phase 1); metrics and summary (Phase 3, schema 1.1); cumulative price return series (Phase 4, schema 1.2) | `tests/test_phase1_api_v1.py`, `tests/test_phase3_financial.py`, `tests/test_phase4_contract.py` |
+| §1 Contract **v1.3** (`/api/v1`, `data/api/v1/*.json`) | **Implemented**: meta, companies, prices, errors (Phase 1); metrics and summary (Phase 3, schema 1.1); cumulative price return series (Phase 4, schema 1.2); summary medians of volatility and max drawdown (Phase 6.3, schema 1.3) | `tests/test_phase1_api_v1.py`, `tests/test_phase3_financial.py`, `tests/test_phase4_contract.py`, `tests/test_phase6_stock_analysis.py` |
 | §1 Static delivery and *Flask configuration* (Phase 5; the configuration also applies to §2) | **Implemented**: static files published to GitHub Pages only by CI, after its checks; Flask debug off by default, CORS restricted to `/api/*` and an exact origin list | `tests/test_phase5_config.py`, `tests/test_phase5_ci.py`, `tests/test_phase5_pages.py` |
 | §2 **Legacy** endpoints (`/api/stocks`, `/api/stock/<t>`, `/api/analysis/<t>`) | **Deprecated**, response shapes kept for backward compatibility. Phase 3 corrected the value of `volatility_pct` | `tests/test_api_current.py` + snapshots in `tests/snapshots/api_current/` |
 | §3 Remaining future items | Not implemented | strict xfail in `tests/test_api_contract_future.py` |
@@ -38,14 +38,15 @@ legacy endpoints preserved and documented, not removed; no prediction or forecas
 - **Schema versions:** 1.0 (Phase 1) has meta, companies and prices. 1.1 (Phase 3) adds
   `metrics/<TICKER>` and `summary`. **1.2** (Phase 4) adds
   `metrics/<TICKER>` → `series.cumulative_price_return_pct` (inside the existing top-level
-  `series` object of each metrics document). Each version only adds fields, so it is
-  backward compatible.
+  `series` object of each metrics document). **1.3** (Phase 6.3) adds `summary` →
+  `median_volatility_annualized_pct` and `median_max_drawdown_pct`. Each version only adds
+  fields, so it is backward compatible.
 
 ### `GET /api/v1/meta` · `data/api/v1/meta.json`
 
 ```json
 {
-  "schema_version": "1.2",
+  "schema_version": "1.3",
   "data_source": {"type": "synthetic", "label": "Datos simulados", "description": "…"},
   "data_generated_on": "2026-12-08",
   "currency": "MAD",
@@ -159,11 +160,18 @@ returns `404 TICKER_NOT_FOUND`. Percent fields end in `_pct`. Definitions are in
 ```json
 {"company_count": 7, "median_price_return_pct": 0.9,
  "best_performer": {"ticker": "CIH", "price_return_pct": 28.03},
+ "median_volatility_annualized_pct": 19.2516, "median_max_drawdown_pct": -13.7569,
  "definition": "Mediana de la rentabilidad acumulada (solo precio, sin dividendos) …"}
 ```
 
 `median_price_return_pct` is the median of the companies' cumulative price returns (with an
 even count, the mean of the two middle values).
+
+`median_volatility_annualized_pct` and `median_max_drawdown_pct` (schema 1.3) are the medians
+of the companies' `volatility_annualized_pct` and `max_drawdown_pct`, computed with the same
+rules as `metrics/<TICKER>` (4 decimals); companies whose value is `null` are left out.
+The max drawdown is negative: a **more negative** value is a **deeper** fall. The stock page
+compares depths (absolute values), never the raw signed numbers.
 
 ### Flask configuration (Phase 5, local development only)
 

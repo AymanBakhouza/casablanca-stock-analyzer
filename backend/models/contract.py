@@ -21,7 +21,8 @@ from services import financial as fin
 
 # 1.1 (Phase 3): adds metrics/<TICKER> and summary documents.
 # 1.2 (Phase 4): adds metrics/<TICKER> → series.cumulative_price_return_pct (additive).
-SCHEMA_VERSION = "1.2"
+# 1.3 (Phase 6.3): adds summary → median_volatility_annualized_pct and median_max_drawdown_pct (additive).
+SCHEMA_VERSION = "1.3"
 CURRENCY = "MAD"
 TICKER_PATTERN = re.compile(r"^[A-Z0-9]{1,10}$")
 
@@ -240,16 +241,28 @@ def metrics(df, ticker: str) -> dict:
 
 
 def summary(df) -> dict:
-    """Cross-company summary: median and best cumulative price return."""
+    """Cross-company summary: median and best cumulative price return, and the medians of
+    the annualized volatility and of the max drawdown (schema 1.3)."""
     rows = companies(df)
-    raw = {}
+    raw, vols, drawdowns = {}, [], []
     for t, group in _sorted(df).groupby("ticker", sort=True):
-        raw[str(t)] = fin.cumulative_price_return([_num(c) for c in group["cierre"]])
+        dates = [str(d) for d in group["fecha"]]
+        closes = [_num(c) for c in group["cierre"]]
+        raw[str(t)] = fin.cumulative_price_return(closes)
+        # Same calendar and rules as metrics(), so each median is the middle of the
+        # values that metrics/<TICKER> serves; unavailable values are left out.
+        cal_dates, cal_closes, _ = on_session_calendar(dates, closes)
+        vol, _reason = fin.annualized_volatility(cal_closes)
+        dd = fin.max_drawdown(cal_dates, cal_closes)["max_drawdown"]
+        vols += [vol] if vol is not None else []
+        drawdowns += [dd] if dd is not None else []
     best = max(sorted(raw), key=lambda t: raw[t])
     return {
         "company_count": len(rows),
         "median_price_return_pct": _pct2(fin.median(list(raw.values()))),
         "best_performer": {"ticker": best, "price_return_pct": _pct2(raw[best])},
+        "median_volatility_annualized_pct": _pct4(fin.median(vols)),
+        "median_max_drawdown_pct": _pct4(fin.median(drawdowns)),
         "definition": "Mediana de la rentabilidad acumulada (solo precio, sin dividendos) de las "
                       "empresas: valor central ordenado; con un número par, media de los dos centrales.",
     }

@@ -131,6 +131,13 @@ exists.
 |---|---|
 | `median_price_return_pct` | **Median** («mediana») of the companies' cumulative price returns: the middle value once sorted; with an even count, the mean of the two middle values. It is shown on the homepage as «Rentabilidad mediana», and with the 2024 data it equals +0.90 % (LBV, 4th of 7) |
 | `best_performer` | The company with the highest cumulative price return |
+| `median_volatility_annualized_pct` | Median of the companies' annualized volatility (schema 1.3). With the 2024 data it equals 19.25 % (BCP, 4th of 7) |
+| `median_max_drawdown_pct` | Median of the companies' max drawdown (schema 1.3). Drawdowns are negative, so the stock page compares **depths** \|D\|: a drawdown is deeper than the median when \|D\| > \|median\|. With the 2024 data it equals −13.76 % (MNG, 4th of 7) |
+
+**Stock page comparison (Phase 6.3).** The stock page places one company's volatility and max
+drawdown relative to these medians («por encima / por debajo de la mediana», «más profunda /
+menos profunda que la mediana»). It is a position among the 7 simulated companies only: it is
+not a risk rating, a forecast or a recommendation.
 
 The median replaced the old «Precio promedio» card, the mean of every close of every
 company. That figure mixed price levels of very different stocks (about 128 MAD vs about 4,800 MAD)

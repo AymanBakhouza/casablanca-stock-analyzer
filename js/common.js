@@ -113,7 +113,13 @@ const CasaUI = (() => {
     tooltipBg: '#0d1318',  // --bg-2
     tooltipBorder: 'rgba(255,255,255,0.14)',  // --border-strong
     sma: '#c9d4df',        // media móvil (D2): neutra y discontinua, nunca un color de empresa
+    // Phase 6.3: SMA 50 y SMA 200, también neutras; se distinguen por tono y por trazo.
+    sma50: '#8fa3b5',
+    sma200: '#f1f5f9',
     heroLine: '#8b9cab',   // gráfico decorativo de la portada: neutro (D1)
+    // Marcadores del mejor y del peor día: significado de ganancia y pérdida (--gain, --loss).
+    gain: '#00c896',
+    loss: '#ef4444',
   };
 
   function tooltip(labelCallback, extra = {}) {

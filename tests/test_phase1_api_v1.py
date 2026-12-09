@@ -38,7 +38,7 @@ def test_meta(client):
     assert r.status_code == 200 and r.is_json
     m = r.get_json()
     assert m == {
-        "schema_version": "1.2",
+        "schema_version": "1.3",
         "data_source": {"type": "synthetic", "label": "Datos simulados",
                         "description": m["data_source"]["description"]},
         "data_generated_on": "2026-12-08",
