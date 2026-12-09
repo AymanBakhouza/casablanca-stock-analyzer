@@ -10,7 +10,7 @@ from html.parser import HTMLParser
 
 import pytest
 
-from conftest import ROOT, TICKERS
+from conftest import ROOT, TICKERS, es_pct
 
 PAGES = ["index.html", "stock.html", "compare.html", "watchlist.html"]
 NAV_TARGETS = ["index.html", "stock.html", "compare.html", "watchlist.html"]
@@ -123,7 +123,8 @@ HOME_SNIPPET = """init().then(() => ({
 def test_homepage_loads_static_v1_and_renders(run_js, closes):
     got = run_js(HOME, HOME_SNIPPET)
     assert got["errors"] == []
-    assert got["fetched"] == (["data/api/v1/companies.json", "data/api/v1/summary.json"]
+    # Phase 6.1: meta.json gives the data period shown on the page (never today's date).
+    assert got["fetched"] == (["data/api/v1/meta.json", "data/api/v1/companies.json", "data/api/v1/summary.json"]
                               + [f"data/api/v1/prices/{t}.json" for t in TICKERS])
     assert got["charts"] == [{"label": None, "points": 246}, {"label": "IAM", "points": 246}]  # hero + main
     assert got["table"].count("<tr>") == 7
@@ -131,14 +132,14 @@ def test_homepage_loads_static_v1_and_renders(run_js, closes):
         c = closes[t]
         roi = (c[-1] - c[0]) / c[0] * 100
         assert f'href="stock.html?ticker={t}"' in got["table"]
-        assert f"{'+' if roi >= 0 else ''}{roi:.2f}%" in got["table"]
+        assert es_pct(round(roi, 2)) in got["table"]
     returns = {t: (closes[t][-1] - closes[t][0]) / closes[t][0] * 100 for t in TICKERS}
     best = max(returns, key=returns.get)
-    assert got["best"] == best and got["bestReturn"] == f"+{returns[best]:.1f}% rentabilidad (precio) 2024"
+    assert got["best"] == best and got["bestReturn"] == f"{es_pct(round(returns[best], 2), 1)} rentabilidad (precio) 2024"
     assert got["total"] == str(sum(len(v) for v in closes.values()))
     # Phase 3 (decision D): "Precio promedio" replaced by the median price return.
     median = sorted(returns.values())[len(returns) // 2]  # 7 companies: the 4th value
-    assert got["median"] == f"{'+' if median >= 0 else ''}{round(median, 2):.2f}%"
+    assert got["median"] == es_pct(round(median, 2))
 
 
 @pytest.mark.js

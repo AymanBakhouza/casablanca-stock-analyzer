@@ -14,7 +14,7 @@ const VIEWS = {
                         'desde el primer cierre (%)',
     series: company => ({ dates: company.metrics.series.dates,
                           values: company.metrics.series.cumulative_price_return_pct }),
-    tick: v => v.toFixed(0) + ' %',
+    tick: v => CasaUI.fmtNumber(v, 0) + '%',
     label: (name, v) => `  ${name}: ${CasaUI.fmtPct(v)}`,
   },
   price: {
@@ -22,7 +22,7 @@ const VIEWS = {
           'menor precio aparece casi plana: usa la vista de rentabilidad para compararlas.',
     describe: (a, b) => `Precio de cierre diario de ${a} y ${b} en 2024 (MAD)`,
     series: company => ({ dates: company.rows.map(r => r.date), values: company.rows.map(r => r.close) }),
-    tick: v => v.toFixed(0) + ' MAD',
+    tick: v => CasaUI.fmtNumber(v, 0) + ' MAD',
     label: (name, v) => `  ${name}: ${CasaUI.fmtMAD(v)}`,
   },
 };
@@ -111,7 +111,7 @@ function renderChart() {
         backgroundColor: CasaUI.colorFor(company.ticker),
         borderWidth: 2,
         fill: false,
-        tension: 0.4,
+        tension: 0,
         pointRadius: 0,
         pointHoverRadius: 5,
         spanGaps: false,

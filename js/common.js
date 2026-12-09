@@ -26,6 +26,12 @@ const CasaUI = (() => {
     return TICKER_COLORS[ticker] || DEFAULT_COLOR;
   }
 
+  // Empresa por defecto: la preferida si está en la lista; si no, la primera (null si no hay).
+  function defaultTicker(companies, preferred = 'IAM') {
+    if (!companies || !companies.length) return null;
+    return companies.some(c => c.ticker === preferred) ? preferred : companies[0].ticker;
+  }
+
   // Escapa texto para insertarlo en plantillas HTML (nombres, sectores, tickers).
   function escapeHTML(value) {
     return String(value ?? '').replace(/[&<>"']/g, ch => (
@@ -36,19 +42,48 @@ const CasaUI = (() => {
     return value === null || value === undefined || Number.isNaN(value);
   }
 
+  // ── Formato numérico español (Phase 6.1): coma decimal y punto de miles ──
+  // Mismo formato en cualquier navegador, sea cual sea su idioma: 457,10 · 230.270.
+  // Regla de la RAE: los números de cuatro cifras no llevan separador (1722).
+  const LOCALE = 'es-ES';
+  const numberFormats = new Map();
+
+  function numberFormat(decimals) {
+    if (!numberFormats.has(decimals)) {
+      numberFormats.set(decimals, new Intl.NumberFormat(LOCALE, {
+        minimumFractionDigits: decimals, maximumFractionDigits: decimals,
+      }));
+    }
+    return numberFormats.get(decimals);
+  }
+
+  // -0 (o un valor que redondea a cero por debajo) se muestra como 0, nunca como "-0,00".
+  function fmtNumber(value, decimals = 2) {
+    if (isMissing(value)) return '—';
+    const text = numberFormat(decimals).format(value);
+    return /^-0(,0*)?$/.test(text) ? text.slice(1) : text;
+  }
+
+  function fmtInt(value) {
+    return fmtNumber(value, 0);
+  }
+
   // Porcentaje ya calculado en el backend: solo se formatea.
   function fmtPct(value, decimals = 2, signed = true) {
     if (isMissing(value)) return '—';
-    const sign = signed && value >= 0 ? '+' : '';
-    return sign + value.toFixed(decimals) + '%';
-  }
-
-  function fmtNumber(value, decimals = 2) {
-    return isMissing(value) ? '—' : value.toFixed(decimals);
+    const text = fmtNumber(value, decimals);
+    const sign = signed && !text.startsWith('-') ? '+' : '';
+    return sign + text + '%';
   }
 
   function fmtMAD(value) {
-    return isMissing(value) ? '—' : value.toFixed(2) + ' MAD';
+    return isMissing(value) ? '—' : fmtNumber(value, 2) + ' MAD';
+  }
+
+  // Fecha ISO (AAAA-MM-DD) → DD/MM/AAAA, partiendo el texto: sin Date ni zonas horarias.
+  function fmtDate(iso) {
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso ?? ''));
+    return match ? `${match[3]}/${match[2]}/${match[1]}` : '—';
   }
 
   // Clase de color para un valor con signo: 0 y ausencia son neutros.
@@ -156,7 +191,8 @@ const CasaUI = (() => {
 
   return {
     TICKER_COLORS, MESSAGES, CHART_THEME,
-    colorFor, escapeHTML, fmtPct, fmtNumber, fmtMAD, signClass, prefersReducedMotion,
+    colorFor, defaultTicker, escapeHTML, fmtPct, fmtNumber, fmtInt, fmtMAD, fmtDate,
+    signClass, prefersReducedMotion,
     tooltip, axes, chartOptions, describeChart,
     showNotice, hideNotice,
     optionsHTML, fillTickerSelect, chipsHTML,

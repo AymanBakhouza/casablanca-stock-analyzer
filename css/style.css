@@ -334,6 +334,7 @@ button { cursor: pointer; border: none; background: none; font-family: inherit; 
 
 .stocks-table {
   width: 100%; border-collapse: collapse;
+  color: var(--text);   /* heredado por las celdas: una clase de celda (roi-*, variation-*) siempre gana */
 }
 
 .stocks-table thead {
@@ -355,7 +356,6 @@ button { cursor: pointer; border: none; background: none; font-family: inherit; 
   padding: 16px 20px;
   font-size: 14px;
   border-bottom: 1px solid var(--border);
-  color: var(--text);
 }
 
 .stocks-table tbody tr:last-child td { border-bottom: none; }

@@ -60,6 +60,7 @@
           <span class="price-value" id="currentPrice">—</span>
           <span class="price-currency">MAD</span>
           <span class="price-change" id="priceChange">—</span>
+          <p class="price-caption" id="priceCaption"></p>
         </div>
       </div>
 
@@ -106,8 +107,8 @@
         <div class="chart-block-header">
           <h2 class="section-title">Evolución del precio</h2>
           <div class="ma-legend">
-            <span class="legend-dot" style="background:#00c896"></span> Precio cierre
-            <span class="legend-dot" style="background:#f59e0b; margin-left:16px"></span> Media móvil 20 días
+            <span class="legend-dot" id="legendPrice"></span> Precio cierre
+            <span class="legend-dot" id="legendSma" style="margin-left:16px"></span> Media móvil 20 días
           </div>
         </div>
         <div class="chart-wrap" style="height:400px">

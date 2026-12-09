@@ -11,7 +11,7 @@ import re
 
 import pytest
 
-from conftest import ROOT, TICKERS
+from conftest import ROOT, TICKERS, es_mad
 
 V1 = ROOT / "data" / "api" / "v1"
 PAGES = ["index.html", "stock.html", "compare.html", "watchlist.html"]
@@ -94,8 +94,8 @@ def test_compare_view_toggle_buttons(run_js):
 def test_compare_formats_returns_consistently(run_js):
     got = run_js(COMPARE, "(__elements.ticker1.value='IAM', __elements.ticker2.value='MNG', renderComparison())"
                           f".then(() => {COMPARE_STATE})")
-    assert '<td class="roi-positive">+16.20%</td>' in got["body"]
-    assert '<td class="roi-negative">-5.40%</td>' in got["body"]
+    assert '<td class="roi-positive">+16,20%</td>' in got["body"]
+    assert '<td class="roi-negative">-5,40%</td>' in got["body"]
     assert (got["h1"], got["h2"]) == ("IAM", "MNG")
 
 
@@ -187,7 +187,7 @@ def test_watchlist_cards_come_from_the_api(run_js):
     for c in companies():
         assert f'<h3>{c["ticker"]}</h3>' in got["all"]
         assert c["name"] in got["all"] and c["sector"] in got["all"]
-        assert f'{c["last_close"]:.2f} MAD' in got["all"]
+        assert es_mad(c["last_close"]) in got["all"]
         assert f'href="stock.html?ticker={c["ticker"]}"' in got["all"]
     assert got["all"].count("<article") == 7
     assert "Aún no tienes favoritas" in got["favs"] and got["count"] == "(0)"

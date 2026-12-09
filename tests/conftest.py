@@ -36,6 +36,36 @@ sys.path.insert(0, str(ROOT))  # fetch_data.py (generator)
 os.environ.pop("CASABOURSE_DB", None)  # tests of the real app always use backend/casabourse.db
 
 
+# ── Spanish number formatting (Phase 6.1), as the frontend shows it (CasaUI, Intl es-ES) ──
+# Expected strings in tests are built from the JSON values with these helpers, never typed in.
+
+def es_num(value, decimals: int = 2) -> str:
+    """457.1 -> '457,10'; 230270 -> '230.270'; 1722 -> '1722' (RAE: no separator for 4 digits)."""
+    if value is None:
+        return "—"
+    from decimal import ROUND_HALF_UP, Decimal
+    # Round the shortest decimal form (str), as Intl does: 12345.675 -> '12.345,68'.
+    exact = Decimal(str(value)).copy_abs().quantize(Decimal(1).scaleb(-decimals), rounding=ROUND_HALF_UP)
+    integer, _, fraction = f"{exact:f}".partition(".")
+    if len(integer) >= 5:
+        integer = f"{int(integer):,}".replace(",", ".")
+    sign = "-" if value < 0 and exact != 0 else ""
+    return sign + integer + ("," + fraction if decimals else "")
+
+
+def es_pct(value, decimals: int = 2, signed: bool = True) -> str:
+    """16.2 -> '+16,20%'; -16 -> '-16,00%'; None -> '—'."""
+    if value is None:
+        return "—"
+    text = es_num(value, decimals)
+    return ("+" if signed and not text.startswith("-") else "") + text + "%"
+
+
+def es_mad(value) -> str:
+    """545.89 -> '545,89 MAD'."""
+    return "—" if value is None else es_num(value) + " MAD"
+
+
 def sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 

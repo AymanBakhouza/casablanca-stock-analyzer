@@ -18,7 +18,16 @@ const UNAVAILABLE_LABELS = {
   calendar_not_covered: 'Calendario bursátil no disponible para el periodo',
 };
 
-const { fmtPct, fmtMAD } = CasaUI;
+const { fmtPct, fmtMAD, fmtNumber, fmtInt, fmtDate, signClass } = CasaUI;
+
+const SMA_COLOR = '#f59e0b';  // media móvil 20 días: mismo color en la línea y en la leyenda
+
+// Color de texto según el signo (Phase 6.1): 0 y ausencia son neutros, como en el resto de páginas.
+const SIGN_COLORS = {
+  'roi-positive': 'var(--green)',
+  'roi-negative': 'var(--red)',
+  'roi-neutral': 'var(--text-muted)',
+};
 
 async function loadStock(ticker) {
   const [prices, metrics] = await Promise.all([CasaAPI.getPrices(ticker), CasaAPI.getMetrics(ticker)]);
@@ -52,7 +61,7 @@ function renderChart(rows, metrics, ticker) {
           borderWidth: 2,
           backgroundColor: gradient,
           fill: true,
-          tension: 0.4,
+          tension: 0,
           pointRadius: 0,
           pointHoverRadius: 5,
           pointHoverBackgroundColor: color,
@@ -61,11 +70,11 @@ function renderChart(rows, metrics, ticker) {
         {
           label: 'Media móvil 20d',
           data: maData,
-          borderColor: '#f59e0b',
+          borderColor: SMA_COLOR,
           borderWidth: 1.5,
           borderDash: [4, 4],
           fill: false,
-          tension: 0.4,
+          tension: 0,
           pointRadius: 0,
           spanGaps: false,
           order: 1,
@@ -75,11 +84,14 @@ function renderChart(rows, metrics, ticker) {
     options: CasaUI.chartOptions({
       plugins: {
         legend: { display: false },
-        tooltip: CasaUI.tooltip(ctx => `  ${ctx.dataset.label}: ${ctx.parsed.y?.toFixed(2) ?? '—'} MAD`),
+        tooltip: CasaUI.tooltip(ctx => `  ${ctx.dataset.label}: ${fmtMAD(ctx.parsed.y)}`),
       },
-      scales: CasaUI.axes(v => v.toFixed(0) + ' MAD'),
+      scales: CasaUI.axes(v => fmtNumber(v, 0) + ' MAD'),
     })
   });
+  // La leyenda (HTML) usa los mismos colores que las líneas del gráfico.
+  document.getElementById('legendPrice').style.background = color;
+  document.getElementById('legendSma').style.background = SMA_COLOR;
   CasaUI.describeChart('stockChart',
     `Precio de cierre diario de ${ticker} en 2024 y su media móvil de 20 días (MAD)`);
 }
@@ -108,9 +120,7 @@ function renderKPIs(m) {
 
   const roiEl = setText('kpiROI', fmtPct(m.price_return_pct),
                         'Rentabilidad acumulada de precio (sin dividendos)');
-  if (m.price_return_pct !== null) {
-    roiEl.style.color = m.price_return_pct >= 0 ? 'var(--green)' : 'var(--red)';
-  }
+  roiEl.style.color = SIGN_COLORS[signClass(m.price_return_pct)];
 
   // Rentabilidad anualizada: solo se muestra cuando existe (periodo >= 252 rentabilidades).
   const annEl = setText('kpiAnnualized',
@@ -134,11 +144,14 @@ function renderHero(m, ticker, company) {
   document.getElementById('companyBadge').textContent  = ticker;
   document.getElementById('companyName').textContent   = company.name;
   document.getElementById('companySector').textContent = company.sector || '—';
-  document.getElementById('currentPrice').textContent  = m.last_close.toFixed(2);
+  document.getElementById('currentPrice').textContent  = fmtNumber(m.last_close);
 
+  // La cifra es la variación del último día del periodo (no una cotización en vivo): se indica la fecha.
   const changeEl = document.getElementById('priceChange');
   changeEl.textContent = fmtPct(change);
-  changeEl.className   = 'price-change ' + (change !== null && change < 0 ? 'negative' : 'positive');
+  changeEl.className   = 'price-change ' + signClass(change);
+  document.getElementById('priceCaption').textContent =
+    `Cierre del ${fmtDate(m.end_date)} · variación diaria (datos simulados)`;
 
   document.title = `${ticker} · ${company.name} — CasaBourse`;
 }
@@ -151,17 +164,16 @@ function renderTable(rows, m) {
   for (let i = rows.length - 1; i >= Math.max(0, rows.length - 30); i--) {
     const row      = rows[i];
     const varPct   = daily[i];
-    const varClass = varPct === null ? 'variation-neu'
-      : varPct > 0 ? 'variation-pos' : varPct < 0 ? 'variation-neg' : 'variation-neu';
+    const varClass = signClass(varPct, 'variation');  // variation-positive / -negative / -neutral
 
     tbody.innerHTML += `
       <tr>
         <td style="font-family:var(--font-mono); color:var(--text-muted)">${row.date}</td>
-        <td style="font-family:var(--font-mono)">${row.open.toFixed(2)}</td>
-        <td style="font-family:var(--font-mono); color:var(--green)">${row.high.toFixed(2)}</td>
-        <td style="font-family:var(--font-mono); color:var(--red)">${row.low.toFixed(2)}</td>
-        <td style="font-family:var(--font-mono); font-weight:500">${row.close.toFixed(2)}</td>
-        <td style="font-family:var(--font-mono); color:var(--text-muted)">${row.volume.toLocaleString()}</td>
+        <td style="font-family:var(--font-mono)">${fmtNumber(row.open)}</td>
+        <td style="font-family:var(--font-mono); color:var(--green)">${fmtNumber(row.high)}</td>
+        <td style="font-family:var(--font-mono); color:var(--red)">${fmtNumber(row.low)}</td>
+        <td style="font-family:var(--font-mono); font-weight:500">${fmtNumber(row.close)}</td>
+        <td style="font-family:var(--font-mono); color:var(--text-muted)">${fmtInt(row.volume)}</td>
         <td class="${varClass}">${fmtPct(varPct)}</td>
       </tr>
     `;
@@ -210,7 +222,7 @@ function renderEmptyState(tableMessage) {
   ['companyBadge', 'companyName', 'companySector', 'currentPrice', 'priceChange']
     .concat(KPI_IDS)
     .forEach(id => { document.getElementById(id).textContent = '—'; });
-  KPI_SUB_IDS.forEach(id => { document.getElementById(id).textContent = ''; });
+  KPI_SUB_IDS.concat(['priceCaption']).forEach(id => { document.getElementById(id).textContent = ''; });
   document.getElementById('kpiAnnualized').hidden = true;
   if (chartInstance) { chartInstance.destroy(); chartInstance = null; }
   document.getElementById('dailyTableBody').innerHTML =
@@ -222,8 +234,9 @@ async function init() {
   const select = document.getElementById('tickerSelect');
 
   let companies;
+  let list;
   try {
-    const list = await CasaAPI.getCompanies();
+    list = await CasaAPI.getCompanies();
     companies = Object.fromEntries(list.map(c => [c.ticker, c]));
     CasaUI.fillTickerSelect(select, list);  // opciones desde la API, no fijas en el HTML
   } catch (err) {
@@ -234,7 +247,8 @@ async function init() {
   }
 
   const params    = new URLSearchParams(window.location.search);
-  const requested = (params.get('ticker') || 'IAM').trim();
+  // Sin ?ticker=: IAM si existe; si no, la primera empresa (Phase 6.1: nada fijo a IAM).
+  const requested = (params.get('ticker') || CasaUI.defaultTicker(list) || '').trim();
   const ticker    = requested.toUpperCase();
 
   if (companies[ticker]) {
