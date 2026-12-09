@@ -325,12 +325,13 @@ def test_watchlist_escapes_api_text(run_js, tmp_path):
 @pytest.mark.parametrize("failure", ["status:404", "network-error"])
 def test_home_error_state_is_complete(run_js, failure):
     snippet = """init().then(() => ({notice: __elements.pageNotice.textContent, hidden: __elements.pageNotice.hidden,
-      cards: ['companyCount', 'bestStock', 'medianReturn', 'totalRows'].map(id => __elements[id].textContent),
+      cards: ['medianReturn', 'bestStock', 'worstStock', 'medianVolatility', 'medianDrawdown']
+        .map(id => __elements[id].textContent),
       chips: __elements.chartChips.innerHTML, charts: __charts.filter(c => !c.destroyed).length,
       table: __elements.stocksTableBody.innerHTML}))"""
     got = run_js(HOME, snippet, fetch_override=failure)
     assert got["hidden"] is False and "No se pudieron cargar los datos" in got["notice"]
-    assert got["cards"] == ["—"] * 4 and got["chips"] == "" and got["charts"] == 0
+    assert got["cards"] == ["—"] * 5 and got["chips"] == "" and got["charts"] == 0
     assert "error-row" in got["table"]
 
 

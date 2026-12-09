@@ -600,6 +600,118 @@ button { cursor: pointer; border: none; background: none; font-family: inherit; 
 }
 .hero-chart-canvas { position: relative; height: 220px; }
 
+/* Mercado (Phase 6.5): resumen, barras de rentabilidad y tabla ordenable */
+.section-meta {
+  display: flex; flex-wrap: wrap; align-items: baseline;
+  gap: var(--space-1) var(--space-4);
+}
+.market-note {
+  margin-top: var(--space-3);
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  color: var(--text-dim);
+  line-height: var(--lh-base);
+}
+.market-hint {
+  color: var(--text-muted);
+  font-size: var(--fs-md-sm);
+  margin-top: var(--space-2);
+}
+
+/* Mejor y peor rentabilidad: dos filas (rótulo, empresas, valor); los empates se listan todos. */
+.card-pairs { display: grid; gap: var(--space-2); margin: 0; }
+.card-pair {               /* en tarjetas estrechas el valor pasa a la línea siguiente */
+  display: flex; flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-2);
+}
+.card-pair dt {
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  color: var(--text-dim);
+  letter-spacing: var(--tracking);
+  text-transform: uppercase;
+}
+.card-pair dd { margin: 0; }
+.card-pair-tickers {
+  font-family: var(--font-mono);
+  font-size: var(--fs-base);
+  font-weight: 500;
+}
+.card-pair-value {         /* sin color propio: la clase de signo (roi-*) decide */
+  font-family: var(--font-mono);
+  font-size: var(--fs-base);
+  font-weight: 500;
+  white-space: nowrap;
+  margin-left: auto;
+}
+
+.market-bars-wrap {
+  position: relative;
+  margin-top: var(--space-4);
+  background: var(--bg-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: var(--space-4) var(--space-5);
+  height: 300px;
+}
+
+/* Botones de empresa del gráfico: área táctil de 44 px solo en esta página. */
+.market-chips .chip { min-height: 44px; min-width: 44px; }
+
+.market-chart-status {
+  margin-bottom: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--warning-border);
+  border-radius: var(--radius-sm);
+  background: var(--warning-bg);
+  color: var(--text);
+  font-size: var(--fs-md-sm);
+}
+.market-chart-status[hidden] { display: none; }
+
+/* Tabla: la empresa es el encabezado de cada fila y queda fija al desplazar. */
+.stocks-table tbody th {
+  padding: var(--space-3) var(--space-4);
+  background: var(--bg-2);
+  font-family: var(--font-body);
+  font-size: var(--fs-base); font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--text);
+  text-align: left;
+  white-space: nowrap;
+  border-bottom: 1px solid var(--border);
+}
+.stocks-table thead th:first-child,
+.stocks-table tbody th {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+}
+.stocks-table tbody tr:hover th { background: var(--bg-3); }
+.stocks-table tbody tr:last-child th { border-bottom: none; }
+.stocks-table .row-name { display: block; margin-bottom: var(--space-1); }
+
+/* Encabezados ordenables: el botón ocupa la celda; la flecha sigue a aria-sort. */
+.sort-btn {
+  display: inline-flex; align-items: center; gap: var(--space-1);
+  min-height: 32px;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  color: inherit;
+  text-align: inherit;
+  white-space: normal;   /* los títulos largos pasan a dos líneas en vez de ensanchar la tabla */
+}
+.sort-btn:hover { color: var(--text); }
+.sort-btn::after { content: '↕'; color: var(--text-dim); }
+th[aria-sort="ascending"] .sort-btn,
+th[aria-sort="descending"] .sort-btn { color: var(--text); }
+th[aria-sort="ascending"] .sort-btn::after { content: '↑'; color: var(--text); }
+th[aria-sort="descending"] .sort-btn::after { content: '↓'; color: var(--text); }
+.stocks-table th.num .sort-btn { justify-content: flex-end; text-align: right; }
+
 /* Comparar */
 .compare-section { padding: var(--space-7) 0; }
 
@@ -852,4 +964,20 @@ button { cursor: pointer; border: none; background: none; font-family: inherit; 
   .compare-summary { padding: var(--space-4); }
   .compare-heading { margin-top: var(--space-6); }
   .compare-table tbody th { padding: var(--space-2) var(--space-3); }
+}
+
+/* Mercado (Phase 6.5): portada más baja en pantallas estrechas. */
+@media (max-width: 900px) {
+  .hero-chart-canvas { height: 160px; }
+  .market-bars-wrap { height: 280px; padding: var(--space-3) var(--space-4); }
+}
+
+@media (max-width: 600px) {
+  .hero { gap: var(--space-4); padding: var(--space-5) var(--space-4) var(--space-4); }
+  .hero-chart-preview { display: none; }   /* el mismo precio aparece en «Evolución de precios» */
+  .hero-title { font-size: var(--fs-2xl); margin-bottom: var(--space-3); }
+  .hero-tag { margin-bottom: var(--space-3); }
+  .hero-subtitle { margin-bottom: var(--space-4); }
+  .stocks-table tbody th { padding: var(--space-2) var(--space-3); }
+  .section-meta { flex-direction: column; gap: var(--space-1); }
 }

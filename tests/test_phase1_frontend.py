@@ -107,12 +107,14 @@ def test_scripts_are_loaded_in_order():
 
 HOME = "js/api.js,js/common.js,js/main.js"
 HOME_SNIPPET = """init().then(() => ({
-  charts: __charts.map(c => ({label: c.config.data.datasets[0].label ?? null,
+  charts: __charts.filter(c => !c.destroyed).map(c => ({type: c.config.type,
+                              label: c.config.data.datasets[0].label ?? null,
                               points: c.config.data.datasets[0].data.length})),
   table: __elements.stocksTableBody?.innerHTML ?? null,
   best: __elements.bestStock?.textContent ?? null,
   bestReturn: __elements.bestReturn?.textContent ?? null,
-  total: __elements.totalRows?.textContent ?? null,
+  worst: __elements.worstStock?.textContent ?? null,
+  worstReturn: __elements.worstReturn?.textContent ?? null,
   median: __elements.medianReturn?.textContent ?? null,
   errors: __errors,
   fetched: __fetched,
@@ -124,9 +126,13 @@ def test_homepage_loads_static_v1_and_renders(run_js, closes):
     got = run_js(HOME, HOME_SNIPPET)
     assert got["errors"] == []
     # Phase 6.1: meta.json gives the data period shown on the page (never today's date).
+    # Phase 6.5 (D4): the metrics of every company, and prices only for the chart's company.
     assert got["fetched"] == (["data/api/v1/meta.json", "data/api/v1/companies.json", "data/api/v1/summary.json"]
-                              + [f"data/api/v1/prices/{t}.json" for t in TICKERS])
-    assert got["charts"] == [{"label": None, "points": 246}, {"label": "IAM", "points": 246}]  # hero + main
+                              + [f"data/api/v1/metrics/{t}.json" for t in TICKERS]
+                              + ["data/api/v1/prices/IAM.json"])
+    assert got["charts"] == [{"type": "bar", "label": "Rentabilidad (precio) 2024", "points": 7},  # 6.5: all returns
+                             {"type": "line", "label": None, "points": 246},                       # hero
+                             {"type": "line", "label": "IAM", "points": 246}]                      # main
     assert got["table"].count("<tr>") == 7
     for t in TICKERS:
         c = closes[t]
@@ -134,9 +140,10 @@ def test_homepage_loads_static_v1_and_renders(run_js, closes):
         assert f'href="stock.html?ticker={t}"' in got["table"]
         assert es_pct(round(roi, 2)) in got["table"]
     returns = {t: (closes[t][-1] - closes[t][0]) / closes[t][0] * 100 for t in TICKERS}
-    best = max(returns, key=returns.get)
-    assert got["best"] == best and got["bestReturn"] == f"{es_pct(round(returns[best], 2), 1)} rentabilidad (precio) 2024"
-    assert got["total"] == str(sum(len(v) for v in closes.values()))
+    best, worst = max(returns, key=returns.get), min(returns, key=returns.get)
+    # Phase 6.5 (D1): best and worst, with the table's two decimals ("Registros totales" removed).
+    assert got["best"] == best and got["bestReturn"] == es_pct(round(returns[best], 2))
+    assert got["worst"] == worst and got["worstReturn"] == es_pct(round(returns[worst], 2))
     # Phase 3 (decision D): "Precio promedio" replaced by the median price return.
     median = sorted(returns.values())[len(returns) // 2]  # 7 companies: the 4th value
     assert got["median"] == es_pct(round(median, 2))

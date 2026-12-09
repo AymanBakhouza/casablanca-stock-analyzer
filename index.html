@@ -55,30 +55,54 @@
     <div class="container">
       <div class="section-header">
         <h2 class="section-title">Resumen del Mercado</h2>
-        <span class="section-date" id="dataPeriod"></span>
+        <p class="section-meta">
+          <span class="section-date" id="companyCount"></span>
+          <span class="section-date" id="dataPeriod"></span>
+        </p>
       </div>
       <div class="page-notice" id="pageNotice" role="alert" hidden></div>
       <div class="cards-grid">
         <div class="card">
-          <div class="card-label">Empresas cotizadas</div>
-          <div class="card-value" id="companyCount">—</div>
-          <div class="card-sub">Analizadas en este proyecto</div>
-        </div>
-        <div class="card">
-          <div class="card-label">Mejor rendimiento</div>
-          <div class="card-value" id="bestStock">—</div>
-          <div class="card-sub" id="bestReturn">Rentabilidad (precio) 2024</div>
-        </div>
-        <div class="card">
           <div class="card-label">Rentabilidad mediana</div>
           <div class="card-value" id="medianReturn">—</div>
-          <div class="card-sub">Mediana de la rentabilidad (precio) 2024</div>
+          <div class="card-sub">Rentabilidad (precio) 2024, empresa central</div>
         </div>
         <div class="card">
-          <div class="card-label">Registros totales</div>
-          <div class="card-value" id="totalRows">—</div>
-          <div class="card-sub">Días × Empresas 2024</div>
+          <div class="card-label">Mejor y peor rentabilidad</div>
+          <dl class="card-pairs">
+            <div class="card-pair">
+              <dt>Mejor</dt>
+              <dd class="card-pair-tickers" id="bestStock">—</dd>
+              <dd class="card-pair-value" id="bestReturn">—</dd>
+            </div>
+            <div class="card-pair">
+              <dt>Peor</dt>
+              <dd class="card-pair-tickers" id="worstStock">—</dd>
+              <dd class="card-pair-value" id="worstReturn">—</dd>
+            </div>
+          </dl>
         </div>
+        <div class="card">
+          <div class="card-label">Volatilidad mediana</div>
+          <div class="card-value" id="medianVolatility">—</div>
+          <div class="card-sub">Anualizada, de los rendimientos diarios</div>
+        </div>
+        <div class="card">
+          <div class="card-label">Máx. drawdown mediano</div>
+          <div class="card-value" id="medianDrawdown">—</div>
+          <div class="card-sub">Mayor caída desde un máximo previo</div>
+        </div>
+      </div>
+      <p class="market-note">Medianas de todas las empresas · datos simulados de 2024 · solo precio, sin dividendos.</p>
+    </div>
+  </section>
+
+  <section class="market-returns page-section">
+    <div class="container">
+      <h2 class="section-title">Rentabilidad 2024 por Empresa</h2>
+      <p class="market-hint">Rentabilidad de precio de cada empresa en 2024, de mayor a menor.</p>
+      <div class="market-bars-wrap">
+        <canvas id="returnBars" role="img" aria-label="Rentabilidad de precio 2024 de cada empresa">Gráfico de barras de la rentabilidad de precio 2024. Los valores están en la tabla «Todas las empresas».</canvas>
       </div>
     </div>
   </section>
@@ -87,8 +111,9 @@
     <div class="container">
       <div class="chart-header">
         <h2 class="section-title">Evolución de Precios 2024</h2>
-        <div class="chart-controls" id="chartChips" role="group" aria-label="Empresa del gráfico"></div>
+        <div class="chart-controls market-chips" id="chartChips" role="group" aria-label="Empresa del gráfico"></div>
       </div>
+      <p class="market-chart-status" id="chartStatus" role="status" hidden></p>
       <div class="chart-wrap">
         <canvas id="mainChart" role="img" aria-label="Precio de cierre diario en 2024 (MAD)">Gráfico del precio de cierre diario. Los valores están en la tabla «Todas las empresas».</canvas>
       </div>
@@ -98,18 +123,20 @@
   <section class="stocks-section page-section">
     <div class="container">
       <h2 class="section-title">Todas las Empresas</h2>
+      <p class="market-hint" id="sortStatus" aria-live="polite">Pulsa el título de una columna para ordenar la tabla.</p>
       <div class="table-wrap" role="region" aria-label="Tabla de empresas" tabindex="0">
         <table class="stocks-table">
-          <thead>
+          <caption class="visually-hidden">Todas las empresas: precios, rentabilidad y riesgo en 2024 (datos simulados)</caption>
+          <thead id="stocksHead">
             <tr>
-              <th class="num">#</th>
-              <th>Empresa</th>
-              <th>Ticker</th>
-              <th>Sector</th>
-              <th class="num">Precio Inicial</th>
-              <th class="num">Precio Final</th>
-              <th class="num">Rentabilidad (precio) 2024</th>
-              <th>Acción</th>
+              <th scope="col" id="sort-name" aria-sort="none"><button type="button" class="sort-btn" data-sort="name">Empresa</button></th>
+              <th scope="col" id="sort-sector" aria-sort="none"><button type="button" class="sort-btn" data-sort="sector">Sector</button></th>
+              <th scope="col" class="num" id="sort-first" aria-sort="none"><button type="button" class="sort-btn" data-sort="first">Precio Inicial</button></th>
+              <th scope="col" class="num" id="sort-last" aria-sort="none"><button type="button" class="sort-btn" data-sort="last">Precio Final</button></th>
+              <th scope="col" class="num" id="sort-return" aria-sort="none"><button type="button" class="sort-btn" data-sort="return">Rentabilidad (precio) 2024</button></th>
+              <th scope="col" class="num" id="sort-volatility" aria-sort="none"><button type="button" class="sort-btn" data-sort="volatility">Volatilidad anualizada</button></th>
+              <th scope="col" class="num" id="sort-drawdown" aria-sort="none"><button type="button" class="sort-btn" data-sort="drawdown" title="Se ordena por profundidad de la caída">Máx. drawdown</button></th>
+              <th scope="col">Acción</th>
             </tr>
           </thead>
           <tbody id="stocksTableBody">

@@ -124,7 +124,7 @@ def test_homepage_displays_backend_returns_and_median(run_js):
     assert got["median"] == pct(summary["median_price_return_pct"]) == "+0,90%"
     assert got["medianTitle"] == summary["definition"]
     assert got["best"] == summary["best_performer"]["ticker"]
-    assert got["bestReturn"] == f"{pct(summary['best_performer']['price_return_pct'], 1)} rentabilidad (precio) 2024"
+    assert got["bestReturn"] == pct(summary['best_performer']['price_return_pct'])  # 6.5: two decimals
 
 
 def test_compare_page_displays_backend_returns(run_js):

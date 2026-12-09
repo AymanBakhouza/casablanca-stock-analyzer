@@ -72,7 +72,7 @@ HOME_STATE = """({
   chips: __elements.chartChips.innerHTML,
   heroLabel: __elements.heroMiniChart.getAttribute('aria-label'),
   heroCaption: __elements.heroChartCaption.textContent,
-  charts: __charts.map(c => ({canvas: c.canvasId ?? null,
+  charts: __charts.filter(c => !c.destroyed && c.config.type === 'line').map(c => ({canvas: c.canvasId ?? null,
     datasets: c.config.data.datasets.map(d => ({label: d.label ?? null, color: d.borderColor,
                                                  tension: d.tension, n: d.data.length}))})),
   notice: __elements.pageNotice.textContent, noticeHidden: __elements.pageNotice.hidden,
@@ -198,7 +198,8 @@ def test_volume_uses_spanish_grouping(run_js):
 def test_tooltips_and_axes_use_spanish_format(run_js):
     call = """(c => ({tick: c.config.options.scales.y.ticks.callback(12345),
       label: c.config.options.plugins.tooltip.callbacks.label({parsed: {y: 457.1}, dataset: {label: 'ATW'}})}))"""
-    home_got = run_js(HOME, f"init().then(() => {call}(__charts[1]))")
+    main = "__charts.filter(c => c.config.type === 'line' && c.config.data.datasets[0].label)[0]"  # 6.5
+    home_got = run_js(HOME, f"init().then(() => {call}({main}))")
     assert home_got == {"tick": "12.345 MAD", "label": "  457,10 MAD"}
     stock_got = run_js(STOCK, f"(window.location.search = '?ticker=ATW', init()).then(() => {call}(__charts[0]))")
     assert stock_got == {"tick": "12.345 MAD", "label": "  ATW: 457,10 MAD"}

@@ -50,7 +50,9 @@ Una aplicación web para analizar y visualizar datos de las principales empresas
 
 Abre: https://aymanbakhouza.github.io/casablanca-stock-analyzer
 
-- Mercado: Resumen de todas las empresas con KPIs
+- Mercado: resumen del mercado (medianas de rentabilidad, volatilidad y máximo drawdown;
+  mejor y peor rentabilidad, con empates), barras de rentabilidad 2024 de todas las empresas
+  y tabla ordenable con volatilidad y máximo drawdown
 - Análisis: Datos detallados, gráficos y análisis por empresa
 - Comparar: compara de 2 a 4 empresas (`?tickers=IAM,ATW`). Por defecto muestra la rentabilidad
   acumulada de precio desde el primer cierre (todas parten de 0 %), útil cuando cotizan a precios muy distintos; también

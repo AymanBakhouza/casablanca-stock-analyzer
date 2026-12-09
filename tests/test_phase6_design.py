@@ -137,7 +137,7 @@ def test_company_colours_never_in_css_or_html():
 
 def test_company_colours_only_on_chart_lines():
     """colorFor() is called only where a chart line (and its legend) is drawn."""
-    allowed = {"main.js": {"renderMainChart"}, "stock.js": {"renderChart"},
+    allowed = {"main.js": {"renderMainChart", "renderReturnBars"}, "stock.js": {"renderChart"},  # 6.5: bars
                "compare.js": {"renderChart", "renderBars"}, "watchlist.js": set()}  # 6.4: bars
     for name in SCRIPTS:
         src = read(f"js/{name}")
@@ -256,7 +256,8 @@ def test_text_tokens_meet_wcag_aa_on_every_surface():
 HOME_STATE = """({
   median: __elements.medianReturn.className, best: __elements.bestReturn.className,
   caption: __elements.heroChartCaption.textContent, table: __elements.stocksTableBody.innerHTML,
-  tooltip: __charts[1].config.options.plugins.tooltip.bodyColor ?? null,
+  tooltip: __charts.filter(c => c.config.type === 'line' && c.config.data.datasets[0].label)[0]
+    .config.options.plugins.tooltip.bodyColor ?? null,
   errors: __errors,
 })"""
 
@@ -273,7 +274,7 @@ def test_summary_cards_colour_by_sign(run_js, median, cls):
                  + f"init().then(() => {HOME_STATE})")
     assert got["errors"] == []
     assert got["median"] == f"card-value {cls}"
-    assert got["best"] == "card-sub roi-positive"   # CIH +28,03 %
+    assert got["best"] == "card-pair-value roi-positive"   # CIH +28,03 %
 
 
 @pytest.mark.js
@@ -284,7 +285,9 @@ def test_market_page_is_neutral(run_js):
     assert got["caption"].endswith("02/01/2024 – 31/12/2024") and meta["date_range"]["end"] == "2024-12-31"
     assert got["tooltip"] is None                    # tooltip text is not coloured by company
     assert 'style="' not in got["table"]
-    assert got["table"].count('<td class="num">') == 14 and got["table"].count('<td class="num cell-dim">') == 7
+    # Phase 6.5: first and last close plus volatility are neutral; drawdowns are losses; no "#" column.
+    assert got["table"].count('<td class="num">') == 21 and got["table"].count('<td class="num roi-negative">') == 7
+    assert "cell-dim" not in got["table"]
 
 
 STOCK_STATE = """({
