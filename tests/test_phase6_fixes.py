@@ -202,9 +202,10 @@ def test_tooltips_and_axes_use_spanish_format(run_js):
     assert home_got == {"tick": "12.345 MAD", "label": "  457,10 MAD"}
     stock_got = run_js(STOCK, f"(window.location.search = '?ticker=ATW', init()).then(() => {call}(__charts[0]))")
     assert stock_got == {"tick": "12.345 MAD", "label": "  ATW: 457,10 MAD"}
-    compare = ("(__elements.ticker1.value='IAM', __elements.ticker2.value='ATW', renderComparison())"
-               f".then(() => {{ const r = {call}(__charts.filter(c => !c.destroyed)[0]); setView('price');"
-               f" return [r, {call}(__charts.filter(c => !c.destroyed)[0])]; }})")
+    line = "__charts.filter(c => !c.destroyed && c.config.type === 'line')[0]"  # 6.4: + bar charts
+    compare = ("init()"
+               f".then(() => {{ const r = {call}({line}); setView('price');"
+               f" return [r, {call}({line})]; }})")
     ret, price = run_js(COMPARE, compare)
     assert ret == {"tick": "12.345%", "label": "  ATW: +457,10%"}
     assert price == {"tick": "12.345 MAD", "label": "  ATW: 457,10 MAD"}
@@ -222,8 +223,8 @@ def test_no_raw_number_formatting_in_pages():
 def test_all_chart_lines_are_straight(run_js):
     tensions = [d["tension"] for c in home(run_js)["charts"] for d in c["datasets"]]
     tensions += [d["tension"] for d in stock(run_js, "?ticker=ATW")["datasets"]]
-    compare = ("(__elements.ticker1.value='IAM', __elements.ticker2.value='ATW', renderComparison())"
-               ".then(() => { const t = () => __charts.filter(c => !c.destroyed)"
+    compare = ("init()"
+               ".then(() => { const t = () => __charts.filter(c => !c.destroyed && c.config.type === 'line')"
                ".flatMap(c => c.config.data.datasets.map(d => d.tension));"
                " const r = t(); setView('price'); return r.concat(t()); })")
     tensions += run_js(COMPARE, compare)

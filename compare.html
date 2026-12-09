@@ -31,29 +31,60 @@
     <section class="compare-section">
         <div class="container">
             <h1 class="page-title">Comparar Empresas</h1>
+            <p class="page-intro">Elige de 2 a 4 empresas para comparar su rentabilidad, su riesgo y su evolución en 2024 (datos simulados).</p>
             <div class="page-notice" id="pageNotice" role="alert" hidden></div>
-            <div class="compare-controls">
-                <label for="ticker1" class="visually-hidden">Primera empresa</label>
-                <select id="ticker1"><option value="">Cargando…</option></select>
-                <span aria-hidden="true">vs</span>
-                <label for="ticker2" class="visually-hidden">Segunda empresa</label>
-                <select id="ticker2"><option value="">Cargando…</option></select>
+
+            <div class="compare-picker">
+                <div class="compare-chips" id="companyChips" role="group" aria-label="Empresas a comparar (de 2 a 4)"></div>
+                <p class="compare-limit" id="selectionHint" aria-live="polite"></p>
             </div>
+
             <div class="compare-view" role="group" aria-label="Vista del gráfico">
                 <button type="button" class="chip active" id="viewReturn" data-view="return" aria-pressed="true">Rentabilidad (%)</button>
                 <button type="button" class="chip" id="viewPrice" data-view="price" aria-pressed="false">Precio (MAD)</button>
             </div>
-            <p class="compare-hint" id="chartHint">Rentabilidad acumulada de precio desde el primer cierre de 2024: ambas empresas parten de 0&nbsp;%, aunque coticen a precios muy distintos.</p>
+            <p class="compare-hint" id="chartHint">Rentabilidad acumulada de precio desde el primer cierre de 2024: todas las empresas parten de 0&nbsp;%, aunque coticen a precios muy distintos.</p>
             <div class="chart-wrap" id="compareChartWrap">
-                <canvas id="compareChart" role="img" aria-label="Comparación de dos empresas en 2024">Gráfico comparativo. Los valores principales están en la tabla inferior.</canvas>
+                <canvas id="compareChart" role="img" aria-label="Comparación de empresas en 2024">Gráfico comparativo. Los valores principales están en la tabla inferior.</canvas>
             </div>
+            <div class="compare-legend" id="compareLegend">
+                <span class="compare-legend-item" id="legendItem0" hidden><span class="compare-legend-marker compare-legend-marker--circle" id="legendDot0"></span><span id="legendLabel0"></span></span>
+                <span class="compare-legend-item" id="legendItem1" hidden><span class="compare-legend-marker compare-legend-marker--rect" id="legendDot1"></span><span id="legendLabel1"></span></span>
+                <span class="compare-legend-item" id="legendItem2" hidden><span class="compare-legend-marker compare-legend-marker--triangle" id="legendDot2"></span><span id="legendLabel2"></span></span>
+                <span class="compare-legend-item" id="legendItem3" hidden><span class="compare-legend-marker compare-legend-marker--diamond" id="legendDot3"></span><span id="legendLabel3"></span></span>
+            </div>
+
+            <h2 class="section-title compare-heading">Métricas</h2>
             <div class="table-wrap" role="region" aria-label="Tabla comparativa" tabindex="0">
                 <table class="compare-table">
-                    <caption class="visually-hidden">Comparación de las dos empresas seleccionadas</caption>
-                    <thead><tr><th scope="col">Métrica</th><th scope="col" id="h1">—</th><th scope="col" id="h2">—</th></tr></thead>
+                    <caption class="visually-hidden">Métricas de las empresas seleccionadas y mediana de todas las empresas</caption>
+                    <thead id="compareHead"><tr><th scope="col">Métrica</th></tr></thead>
                     <tbody id="compareBody"><tr><td colspan="3" class="loading-row">Cargando datos...</td></tr></tbody>
                 </table>
             </div>
+            <p class="compare-note">Datos simulados de 2024 · solo precio, sin dividendos · no constituye una recomendación de inversión.</p>
+
+            <h2 class="section-title compare-heading">Rentabilidad y riesgo</h2>
+            <div class="compare-bars">
+                <figure class="bar-panel">
+                    <figcaption>Rentabilidad (precio) 2024</figcaption>
+                    <div class="bar-wrap"><canvas id="barReturn" role="img" aria-label="Rentabilidad de precio 2024 de las empresas seleccionadas">Rentabilidad de cada empresa; los valores están en la tabla.</canvas></div>
+                </figure>
+                <figure class="bar-panel">
+                    <figcaption>Volatilidad anualizada</figcaption>
+                    <div class="bar-wrap"><canvas id="barVolatility" role="img" aria-label="Volatilidad anualizada de las empresas seleccionadas">Volatilidad de cada empresa; los valores están en la tabla.</canvas></div>
+                </figure>
+                <figure class="bar-panel">
+                    <figcaption>Máx. drawdown</figcaption>
+                    <div class="bar-wrap"><canvas id="barDrawdown" role="img" aria-label="Máximo drawdown de las empresas seleccionadas">Máximo drawdown de cada empresa; los valores están en la tabla.</canvas></div>
+                </figure>
+            </div>
+
+            <section class="compare-summary" aria-labelledby="summaryTitle">
+                <h2 class="section-title" id="summaryTitle">Resumen de la selección</h2>
+                <ul class="compare-summary-list" id="summaryList"><li>Cargando datos...</li></ul>
+                <p class="compare-note">Generado automáticamente a partir de los datos simulados de 2024. Describe el pasado de las empresas elegidas; no son previsiones ni recomendaciones de inversión.</p>
+            </section>
         </div>
     </section>
   </main>

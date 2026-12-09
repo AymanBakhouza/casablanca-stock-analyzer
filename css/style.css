@@ -299,9 +299,8 @@ button { cursor: pointer; border: none; background: none; font-family: inherit; 
   color: var(--text);
 }
 
-/* Selectores (Análisis y Comparar) */
-.ticker-selector select,
-.compare-controls select {
+/* Selector de empresa (Análisis) */
+.ticker-selector select {
   min-height: 40px;
   background: var(--bg-2);
   border: 1px solid var(--border-strong);
@@ -313,8 +312,7 @@ button { cursor: pointer; border: none; background: none; font-family: inherit; 
   cursor: pointer;
   transition: border-color var(--dur) var(--ease);
 }
-.ticker-selector select:hover,
-.compare-controls select:hover { border-color: var(--text-muted); }
+.ticker-selector select:hover { border-color: var(--text-muted); }
 
 /* Tarjetas de resumen (Mercado) */
 .cards-grid {
@@ -433,6 +431,47 @@ button { cursor: pointer; border: none; background: none; font-family: inherit; 
 .cell-dim { color: var(--text-dim); }
 .cell-strong { font-weight: 500; }
 .compare-table td:first-child { color: var(--text-muted); }
+
+/* Comparar (Phase 6.4): filas con su etiqueta (th de fila), grupos y columna de mediana. */
+.compare-table tbody th {
+  padding: var(--space-3) var(--space-4);
+  background: var(--bg-2);
+  font-family: var(--font-body);
+  font-size: var(--fs-base); font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--text-muted);
+  text-align: left;
+  white-space: nowrap;
+  border-bottom: 1px solid var(--border);
+}
+.compare-table tbody .group-row th {
+  padding-top: var(--space-4);
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs); font-weight: 500;
+  letter-spacing: var(--tracking-wide);
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+/* La primera columna queda fija al desplazar la tabla en pantallas estrechas. */
+.compare-table thead th:first-child,
+.compare-table tbody tr:not(.group-row) th {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+}
+.compare-table thead th:first-child { background: var(--bg-3); }
+/* El rótulo de grupo ocupa toda la fila: su texto se fija a la izquierda al desplazar. */
+.compare-table .group-row th > span { position: sticky; left: var(--space-4); }
+.compare-table .median-col { color: var(--text-muted); border-left: 1px solid var(--border); }
+.cell-sub {
+  display: block;
+  margin-top: var(--space-1);
+  white-space: normal;   /* la nota puede partirse; la cifra de la celda no */
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  color: var(--text-dim);
+}
 
 .ticker-badge {
   font-family: var(--font-mono);
@@ -564,18 +603,16 @@ button { cursor: pointer; border: none; background: none; font-family: inherit; 
 /* Comparar */
 .compare-section { padding: var(--space-7) 0; }
 
-.compare-controls {
-  display: flex;
-  justify-content: flex-start;
-  align-items: center;
-  gap: var(--space-3);
-  margin: var(--space-4) 0;
-  flex-wrap: wrap;
-}
-.compare-controls > span {
+/* Phase 6.4: elegir de 2 a 4 empresas con botones (.chip), sin listas desplegables. */
+.compare-picker { margin: var(--space-4) 0; }
+.compare-chips { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.compare-chips .chip:disabled { opacity: 0.45; cursor: not-allowed; }
+.compare-chips .chip:disabled:hover { border-color: var(--border); color: var(--text-muted); }
+.compare-limit {
+  margin-top: var(--space-2);
   font-family: var(--font-mono);
-  font-size: var(--fs-sm);
-  color: var(--text-muted);
+  font-size: var(--fs-xs);
+  color: var(--text-dim);
 }
 
 .compare-view {            /* Phase 4: vista Rentabilidad (%) / Precio (MAD) */
@@ -590,6 +627,79 @@ button { cursor: pointer; border: none; background: none; font-family: inherit; 
   font-size: var(--fs-md-sm);
   max-width: 720px;
   margin-bottom: var(--space-4);
+}
+
+/* Leyenda HTML del gráfico: color de la línea + forma (la misma que en el tooltip). */
+.compare-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+  margin-top: var(--space-3);
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+}
+.compare-legend-item { display: inline-flex; align-items: center; gap: var(--space-2); }
+.compare-legend-item[hidden] { display: none; }
+.compare-legend-marker { width: 10px; height: 10px; display: inline-block; flex-shrink: 0; }
+.compare-legend-marker--circle { border-radius: 50%; }
+.compare-legend-marker--triangle { clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.compare-legend-marker--diamond { transform: rotate(45deg) scale(0.85); }
+
+.compare-heading { margin-top: var(--space-7); }
+
+.compare-note {
+  margin-top: var(--space-3);
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  color: var(--text-dim);
+  line-height: var(--lh-base);
+}
+
+/* Barras: rentabilidad, volatilidad y máximo drawdown */
+.compare-bars {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+.bar-panel {
+  min-width: 0;
+  background: var(--bg-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: var(--space-4);
+}
+.bar-panel figcaption {
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  letter-spacing: var(--tracking);
+  text-transform: uppercase;
+  color: var(--text-dim);
+  margin-bottom: var(--space-2);
+}
+.bar-wrap { position: relative; height: 180px; }
+
+.compare-summary {
+  margin-top: var(--space-7);
+  background: var(--bg-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: var(--space-5);
+}
+.compare-summary .section-title { margin-bottom: var(--space-3); }
+.compare-summary-list { list-style: none; display: grid; gap: var(--space-2); }
+.compare-summary-list li {
+  position: relative;
+  padding-left: var(--space-4);
+  line-height: var(--lh-base);
+  color: var(--text);
+}
+.compare-summary-list li::before {
+  content: '·';
+  position: absolute;
+  left: var(--space-1);
+  color: var(--text-dim);
 }
 
 /* Watchlist (Phase 4: datos de la API y favoritas) */
@@ -687,6 +797,8 @@ button { cursor: pointer; border: none; background: none; font-family: inherit; 
 .roi-positive { color: var(--gain); font-family: var(--font-mono); font-weight: 500; }
 .roi-negative { color: var(--loss); font-family: var(--font-mono); font-weight: 500; }
 .roi-neutral  { color: var(--neutral); font-family: var(--font-mono); font-weight: 500; }
+.trend-alcista { color: var(--gain); }   /* tendencia en la tabla de Comparar (Phase 6.4) */
+.trend-bajista { color: var(--loss); }
 
 /* ── 7. Responsive (Phase 4/6.2): mínimo comprobado 390 px ── */
 @media (max-width: 900px) {
@@ -730,16 +842,14 @@ button { cursor: pointer; border: none; background: none; font-family: inherit; 
   .fav-toggle { width: 44px; height: 44px; top: var(--space-2); right: var(--space-2); }
 }
 
-/* Comparar: entre 741 y 900 px, una sola fila sin saltos ("vs" centrado en vertical; los
-   selectores pueden encogerse en lugar de saltar de línea); hasta 740 px, donde ya no caben
-   a su ancho natural, selectores apilados con "vs" centrado entre ellos. */
+/* Comparar (Phase 6.4): barras en una columna en pantallas medianas y estrechas. */
 @media (max-width: 900px) {
-  .compare-controls { flex-wrap: nowrap; align-items: center; }
-  .compare-controls select { flex: 0 1 auto; min-width: 0; }
+  .compare-bars { grid-template-columns: minmax(0, 1fr); }
+  .bar-wrap { height: 150px; }
 }
 
-@media (max-width: 740px) {
-  .compare-controls { flex-direction: column; align-items: stretch; gap: var(--space-2); }
-  .compare-controls select { width: 100%; }
-  .compare-controls > span { text-align: center; }
+@media (max-width: 600px) {
+  .compare-summary { padding: var(--space-4); }
+  .compare-heading { margin-top: var(--space-6); }
+  .compare-table tbody th { padding: var(--space-2) var(--space-3); }
 }

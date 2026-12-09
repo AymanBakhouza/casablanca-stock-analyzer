@@ -138,7 +138,7 @@ def test_company_colours_never_in_css_or_html():
 def test_company_colours_only_on_chart_lines():
     """colorFor() is called only where a chart line (and its legend) is drawn."""
     allowed = {"main.js": {"renderMainChart"}, "stock.js": {"renderChart"},
-               "compare.js": {"renderChart"}, "watchlist.js": set()}
+               "compare.js": {"renderChart", "renderBars"}, "watchlist.js": set()}  # 6.4: bars
     for name in SCRIPTS:
         src = read(f"js/{name}")
         for m in re.finditer(r"colorFor\(", src):

@@ -40,24 +40,27 @@ def metrics(ticker):
 
 # ── Compare page (decision D1) ──────────────────────────────────────────────
 
-COMPARE_STATE = """({charts: __charts.filter(c => !c.destroyed).map(c => ({
+COMPARE_STATE = """({charts: __charts.filter(c => !c.destroyed && c.config.type === 'line').map(c => ({
     labels: c.config.data.labels.length,
     datasets: c.config.data.datasets.map(d => ({label: d.label, first: d.data[0], last: d.data[d.data.length - 1], n: d.data.length})),
   })),
-  body: __elements.compareBody.innerHTML, h1: __elements.h1.textContent, h2: __elements.h2.textContent,
+  body: __elements.compareBody.innerHTML, head: __elements.compareHead.innerHTML,
   notice: __elements.pageNotice.textContent, noticeHidden: __elements.pageNotice.hidden,
-  t1: __elements.ticker1.innerHTML, t2: __elements.ticker2.innerHTML,
-  v1: __elements.ticker1.value, v2: __elements.ticker2.value,
+  chips: __elements.companyChips.innerHTML, selected: selected.slice(),
+  hint: __elements.selectionHint.textContent,
   aria: __elements.compareChart.attributes['aria-label'] ?? null,
   pressed: [__elements.viewReturn.attributes['aria-pressed'], __elements.viewPrice.attributes['aria-pressed']],
   errors: __errors, fetched: __fetched})"""
+# Phase 6.4 (D1): the two selects became chips for 2 to 4 companies. These tests keep what the
+# Phase 4 versions guarded (default pair, views, formats, alignment, no self-comparison, late
+# responses, loading and error states), written against the new selection.
 
 
 @pytest.mark.js
 def test_compare_default_view_is_cumulative_return_from_api(run_js):
     got = run_js(COMPARE, f"init().then(() => {COMPARE_STATE})")
     assert got["errors"] == []
-    assert (got["v1"], got["v2"]) == ("IAM", "ATW")
+    assert sorted(got["selected"]) == ["ATW", "IAM"]   # default pair, shown in list order
     [chart] = got["charts"]
     for ds in chart["datasets"]:
         series = metrics(ds["label"])["series"]["cumulative_price_return_pct"]
@@ -92,11 +95,10 @@ def test_compare_view_toggle_buttons(run_js):
 
 @pytest.mark.js
 def test_compare_formats_returns_consistently(run_js):
-    got = run_js(COMPARE, "(__elements.ticker1.value='IAM', __elements.ticker2.value='MNG', renderComparison())"
-                          f".then(() => {COMPARE_STATE})")
+    got = run_js(COMPARE, f"init().then(() => setSelection(['IAM', 'MNG'])).then(() => {COMPARE_STATE})")
     assert '<td class="roi-positive">+16,20%</td>' in got["body"]
     assert '<td class="roi-negative">-5,40%</td>' in got["body"]
-    assert (got["h1"], got["h2"]) == ("IAM", "MNG")
+    assert re.findall(r'<th scope="col"[^>]*>(\w+)</th>', got["head"])[1:3] == ["IAM", "MNG"]  # after "Métrica"
 
 
 def test_compare_zero_return_is_neutral():
@@ -117,48 +119,49 @@ def test_compare_aligns_series_by_date_not_position(run_js):
 
 
 @pytest.mark.js
-def test_compare_same_company_is_disabled_and_refused(run_js):
-    got = run_js(COMPARE, f"init().then(() => {COMPARE_STATE})")
-    assert re.search(r'<option value="ATW"[^>]*disabled', got["t1"])   # ATW chosen in the other list
-    assert re.search(r'<option value="IAM"[^>]*disabled', got["t2"])
-    assert not re.search(r'<option value="IAM"[^>]*disabled', got["t1"])
-    refused = run_js(COMPARE, "(__elements.ticker1.value='ATW', __elements.ticker2.value='ATW', renderComparison())"
+def test_compare_cannot_compare_a_company_with_itself(run_js):
+    # A company is one chip: it cannot be chosen twice; duplicates in a selection are dropped.
+    got = run_js(COMPARE, f"init().then(() => setSelection(['ATW', 'ATW', 'IAM'])).then(() => {COMPARE_STATE})")
+    assert got["selected"] == ["ATW", "IAM"]
+    assert got["chips"].count('data-ticker="ATW"') == 1
+    assert [d["label"] for d in got["charts"][0]["datasets"]] == ["ATW", "IAM"]
+    # Below the minimum (2) nothing is fetched and the page says why.
+    refused = run_js(COMPARE, "init().then(() => { __fetched.length = 0; return setSelection(['ATW']); })"
                               f".then(() => {COMPARE_STATE})")
-    assert refused["notice"] == "Selecciona dos empresas distintas." and refused["noticeHidden"] is False
-    assert refused["charts"] == [] and refused["fetched"] == []
+    assert refused["notice"] == "Selecciona al menos 2 empresas." and refused["fetched"] == []
 
 
 @pytest.mark.js
 def test_compare_late_response_does_not_overwrite_newer_selection(run_js):
     """The first request (LBV) answers after the second (MNG): MNG must stay on screen."""
-    snippet = """(() => {
+    snippet = """init().then(() => {
       let release;
       const gate = new Promise(r => { release = r; });
       const original = CasaAPI.getMetrics;
       CasaAPI.getMetrics = t => t === 'LBV' ? gate.then(() => original(t)) : original(t);
-      __elements.ticker1.value = 'IAM'; __elements.ticker2.value = 'LBV';
-      const slow = renderComparison();
-      __elements.ticker2.value = 'MNG';
-      return renderComparison().then(() => { release(); return slow; });
-    })().then(() => """ + COMPARE_STATE + ")"
+      const slow = setSelection(['IAM', 'LBV']);
+      return setSelection(['IAM', 'MNG']).then(() => { release(); return slow; });
+    }).then(() => """ + COMPARE_STATE + ")"
     got = run_js(COMPARE, snippet)
-    assert got["h2"] == "MNG"
+    assert "MNG" in got["head"] and "LBV" not in got["head"]
     assert [d["label"] for d in got["charts"][0]["datasets"]] == ["IAM", "MNG"]
-    assert "4880.84" not in got["body"]  # LBV's first close never rendered
+    assert "4880,84" not in got["body"]  # LBV's first close never rendered
 
 
 @pytest.mark.js
 def test_compare_shows_loading_state(run_js):
-    got = run_js(COMPARE, "(__elements.ticker1.value='IAM', __elements.ticker2.value='ATW', renderComparison(),"
-                          " __elements.compareBody.innerHTML)")
+    got = run_js(COMPARE, "init().then(() => { setSelection(['CIH', 'MNG']);"
+                          " return __elements.compareBody.innerHTML; })")
     assert "Cargando datos" in got
 
 
 @pytest.mark.js
-@pytest.mark.parametrize("failure", ["status:404", "network-error"])
+@pytest.mark.parametrize("failure", ["new CasaAPI.ApiError('HTTP_404', 'Datos no encontrados.', 404)",
+                                     "new TypeError('Failed to fetch')"])
 def test_compare_error_after_selection(run_js, failure):
-    got = run_js(COMPARE, "(__elements.ticker1.value='IAM', __elements.ticker2.value='ATW', renderComparison())"
-                          f".then(() => {COMPARE_STATE})", fetch_override=failure)
+    snippet = (f"init().then(() => {{ CasaAPI.getPrices = () => Promise.reject({failure});"
+               f" return setSelection(['CIH', 'MNG']); }}).then(() => {COMPARE_STATE})")
+    got = run_js(COMPARE, snippet)
     assert got["charts"] == [] and "No se pudieron cargar los datos" in got["body"]
 
 
@@ -483,17 +486,12 @@ def test_docs_are_up_to_date():
     assert "js/common.js" in readme or "common.js" in readme
 
 
-def test_compare_controls_stack_on_small_screens():
+def test_compare_layout_on_small_screens():
+    # Phase 6.4: chips wrap instead of two stacked selects; the bar charts go to one column at
+    # 900 px; the table scrolls inside its region with the metric column fixed.
     css = read("css/style.css")
-
-    def block(query):
-        start = css.index(query + " {\n  .compare-controls")
-        return css[start:css.index("\n}\n", start) + 2]
-
-    row = block("@media (max-width: 900px)")       # 741-900 px: one row, never wraps
-    assert ".compare-controls { flex-wrap: nowrap; align-items: center; }" in row
-    assert ".compare-controls select { flex: 0 1 auto; min-width: 0; }" in row
-    stacked = block("@media (max-width: 740px)")   # <= 740 px (375, 600): stacked
-    assert ".compare-controls { flex-direction: column; align-items: stretch;" in stacked
-    assert ".compare-controls select { width: 100%; }" in stacked
-    assert ".compare-controls > span { text-align: center; }" in stacked
+    assert re.search(r"\.compare-chips \{[^}]*flex-wrap: wrap", css)
+    start = css.index("@media (max-width: 900px) {\n  .compare-bars")
+    assert ".compare-bars { grid-template-columns: minmax(0, 1fr); }" in css[start:css.index("\n}\n", start)]
+    assert re.search(r"\.compare-table tbody tr:not\(\.group-row\) th \{[^}]*position: sticky", css)
+    assert ".compare-controls" not in css and "<select" not in read("compare.html")

@@ -19,8 +19,8 @@ Una aplicación web para analizar y visualizar datos de las principales empresas
 - 📊 Métricas de riesgo y rentabilidad calculadas en el backend: rentabilidad de precio,
   volatilidad anualizada, medias móviles 20/50/200, máx. drawdown y tendencia
   (metodología: [`docs/METHODOLOGY.md`](docs/METHODOLOGY.md))
-- 🔄 Comparador de 2 empresas: rentabilidad acumulada (%) desde un punto de partida común,
-  o precio (MAD)
+- 🔄 Comparador de 2 a 4 empresas: rentabilidad acumulada (%) desde un punto de partida común,
+  o precio (MAD), con tabla de métricas, barras de riesgo y un resumen de la selección
 - ⭐ Watchlist con favoritas guardadas en el navegador (`localStorage`)
 - 🧾 API JSON documentada (Flask en local, instantáneas estáticas en GitHub Pages)
 - 📱 Diseño responsive y moderno
@@ -52,8 +52,8 @@ Abre: https://aymanbakhouza.github.io/casablanca-stock-analyzer
 
 - Mercado: Resumen de todas las empresas con KPIs
 - Análisis: Datos detallados, gráficos y análisis por empresa
-- Comparar: compara 2 empresas. Por defecto muestra la rentabilidad acumulada de precio desde
-  el primer cierre (ambas parten de 0 %), útil cuando cotizan a precios muy distintos; también
+- Comparar: compara de 2 a 4 empresas (`?tickers=IAM,ATW`). Por defecto muestra la rentabilidad
+  acumulada de precio desde el primer cierre (todas parten de 0 %), útil cuando cotizan a precios muy distintos; también
   hay una vista de precio en MAD
 - Watchlist: todas las empresas con sus datos; marca ☆ tus favoritas. Se guardan solo en ese
   navegador. Si el navegador no permite guardarlas, se mantienen mientras la página siga abierta

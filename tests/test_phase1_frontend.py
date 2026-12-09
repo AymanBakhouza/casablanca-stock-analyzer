@@ -217,8 +217,9 @@ COMPARE = "js/api.js,js/common.js,js/compare.js"  # Phase 3: the compare page lo
 
 @pytest.mark.js
 def test_compare_page_renders(run_js):
-    snippet = "(__elements.ticker1.value='IAM', __elements.ticker2.value='ATW', renderComparison())" \
-              ".then(() => ({charts: __charts.length, body: __elements.compareBody.innerHTML}))"
+    # Phase 6.4: companies are chosen with chips (2 to 4); one line chart for the comparison.
+    snippet = "init().then(() => ({charts: __charts.filter(c => !c.destroyed && c.config.type === 'line')" \
+              ".length, body: __elements.compareBody.innerHTML}))"
     got = run_js(COMPARE, snippet)
     assert got["charts"] == 1 and "Rentabilidad (precio) 2024" in got["body"]
 

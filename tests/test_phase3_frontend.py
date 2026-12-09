@@ -128,9 +128,10 @@ def test_homepage_displays_backend_returns_and_median(run_js):
 
 
 def test_compare_page_displays_backend_returns(run_js):
-    snippet = ("(__elements.ticker1.value='CIH', __elements.ticker2.value='MNG', renderComparison())"
+    snippet = ("init().then(() => setSelection(['CIH', 'MNG']))"  # Phase 6.4: chip selection
                ".then(() => ({body: __elements.compareBody.innerHTML, fetched: __fetched,"
-               " datasets: __charts[0].config.data.datasets.map(d => [d.label, d.data.length])}))")
+               " datasets: __charts.filter(c => !c.destroyed && c.config.type === 'line')[0]"
+               ".config.data.datasets.map(d => [d.label, d.data.length])}))")
     got = run_js(COMPARE, snippet)
     companies = {c["ticker"]: c for c in json.loads((V1 / "companies.json").read_text())}
     for t in ("CIH", "MNG"):
