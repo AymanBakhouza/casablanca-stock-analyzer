@@ -2,7 +2,7 @@
 
 | Part | Status | Enforced by |
 |---|---|---|
-| §1 Contract **v1.1** (`/api/v1`, `data/api/v1/*.json`) | **Implemented**: meta, companies, prices, errors (Phase 1); metrics and summary (Phase 3, schema 1.1) | `tests/test_phase1_api_v1.py`, `tests/test_phase3_financial.py` |
+| §1 Contract **v1.2** (`/api/v1`, `data/api/v1/*.json`) | **Implemented**: meta, companies, prices, errors (Phase 1); metrics and summary (Phase 3, schema 1.1); cumulative price return series (Phase 4, schema 1.2) | `tests/test_phase1_api_v1.py`, `tests/test_phase3_financial.py`, `tests/test_phase4_contract.py` |
 | §2 **Legacy** endpoints (`/api/stocks`, `/api/stock/<t>`, `/api/analysis/<t>`) | **Deprecated**, response shapes kept for backward compatibility. Phase 3 corrected the value of `volatility_pct` | `tests/test_api_current.py` + snapshots in `tests/snapshots/api_current/` |
 | §3 Remaining future items | Not implemented | strict xfail in `tests/test_api_contract_future.py` |
 
@@ -29,14 +29,17 @@ legacy endpoints preserved and documented, not removed; no prediction or forecas
 - **No prediction or forecasting fields.**
 - **All financial figures come from `backend/services/financial.py`** (Phase 3). Formulas,
   assumptions and limitations: [`METHODOLOGY.md`](METHODOLOGY.md). The frontend only displays them.
-- **Schema versions:** 1.0 (Phase 1) has meta, companies and prices. **1.1** (Phase 3) adds
-  `metrics/<TICKER>` and `summary`, and is backward compatible.
+- **Schema versions:** 1.0 (Phase 1) has meta, companies and prices. 1.1 (Phase 3) adds
+  `metrics/<TICKER>` and `summary`. **1.2** (Phase 4) adds
+  `metrics/<TICKER>` → `series.cumulative_price_return_pct` (inside the existing top-level
+  `series` object of each metrics document). Each version only adds fields, so it is
+  backward compatible.
 
 ### `GET /api/v1/meta` · `data/api/v1/meta.json`
 
 ```json
 {
-  "schema_version": "1.1",
+  "schema_version": "1.2",
   "data_source": {"type": "synthetic", "label": "Datos simulados", "description": "…"},
   "data_generated_on": "2026-12-08",
   "currency": "MAD",
@@ -118,7 +121,8 @@ returns `404 TICKER_NOT_FOUND`. Percent fields end in `_pct`. Definitions are in
  "unavailable": {"annualized_return_pct": "period_under_one_year"},
  "methodology": {"volatility": "sample standard deviation (ddof=1) of daily log returns x sqrt(252); …", …},
  "series": {"dates": […], "daily_return_pct": [null, …], "sma_20": [null, …],
-            "sma_50": [null, …], "sma_200": [null, …]}}
+            "sma_50": [null, …], "sma_200": [null, …],
+            "cumulative_price_return_pct": [0.0, …, -16.0032]}}
 ```
 
 - **`null` values** come with a reason in `unavailable`: `insufficient_observations` (for
@@ -134,6 +138,11 @@ returns `404 TICKER_NOT_FOUND`. Percent fields end in `_pct`. Definitions are in
 - **`series`** is aligned with `prices/<TICKER>.rows` (same dates, same order). The first
   `daily_return_pct` and the first k − 1 values of each `sma_k` are `null`, and so are the
   return after a missing session and every SMA window that contains one.
+- **`series.cumulative_price_return_pct`** (schema 1.2) is the cumulative price return of each
+  date from the first valid close: (closeₜ − first close) / first close × 100, rounded to 4
+  decimals. It starts at 0, is `null` where the close is missing, and its last value equals
+  `price_return_pct` (which is rounded to 2 decimals). The compare page uses it to put
+  companies with very different price levels on one percentage scale.
 - **`trend_state`** describes the current price relative to SMA 50 and SMA 200. It is **not a
   forecast**: states `alcista`, `bajista`, `mixta`, `insufficient_data`. It is deliberately not
   called `trend`, so it can't be confused with the deprecated legacy `/api/analysis` `trend`.

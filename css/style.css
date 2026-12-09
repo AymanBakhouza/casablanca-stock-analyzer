@@ -14,8 +14,8 @@
   --purple-dim: rgba(168,85,247,0.12);
   --red:        #ef4444;
   --text:       #e8edf2;
-  --text-muted: #6b7f8f;
-  --text-dim:   #3d5060;
+  --text-muted: #8b9cab;   /* Phase 4: contraste AA (≥ 6.2:1 en todos los fondos) */
+  --text-dim:   #73879a;   /* Phase 4: contraste AA (≥ 4.7:1; antes 2.1–2.35:1) */
   --font-head:  'Bebas Neue', sans-serif;
   --font-body:  'DM Sans', sans-serif;
   --font-mono:  'DM Mono', monospace;
@@ -36,7 +36,28 @@ body {
 a { text-decoration: none; color: inherit; }
 button { cursor: pointer; border: none; background: none; font-family: inherit; }
 
-.container { max-width: 1200px; margin: 0 auto; padding: 0 24px; }
+.container { max-width: 1200px; margin: 0 auto; padding: 0 20px; }
+
+/* ── Accesibilidad (Phase 4) ── */
+:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+}
+.visually-hidden {
+  position: absolute !important;
+  width: 1px; height: 1px;
+  padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0, 0, 0, 0);
+  white-space: nowrap; border: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
 
 ::-webkit-scrollbar { width: 6px; }
 ::-webkit-scrollbar-track { background: var(--bg); }
@@ -73,28 +94,6 @@ button { cursor: pointer; border: none; background: none; font-family: inherit; 
 .nav-links a.active { border-bottom: 1px solid var(--green); padding-bottom: 2px; }
 
 .nav-right { display: flex; align-items: center; gap: 20px; }
-.market-status {
-  display: flex; align-items: center; gap: 7px;
-  font-size: 12px; color: var(--text-muted);
-  font-family: var(--font-mono);
-}
-.dot {
-  width: 7px; height: 7px; border-radius: 50%;
-  background: var(--green);
-  box-shadow: 0 0 6px var(--green);
-  animation: pulse 2s infinite;
-}
-@keyframes pulse {
-  0%,100% { opacity: 1; } 50% { opacity: 0.4; }
-}
-.btn-nav {
-  padding: 7px 18px; border-radius: 6px;
-  font-size: 13px; font-weight: 500;
-  border: 1px solid var(--border);
-  color: var(--text-muted);
-  transition: all 0.2s;
-}
-.btn-nav:hover { border-color: var(--green); color: var(--green); }
 
 .hero {
   position: relative;
@@ -328,7 +327,8 @@ button { cursor: pointer; border: none; background: none; font-family: inherit; 
 .table-wrap {
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  overflow: hidden;
+  overflow-x: auto;   /* en pantallas estrechas la tabla se desplaza en vez de recortarse */
+  overflow-y: hidden;
   margin-top: 24px;
 }
 
@@ -382,6 +382,7 @@ button { cursor: pointer; border: none; background: none; font-family: inherit; 
 
 .roi-positive { color: var(--green); font-family: var(--font-mono); font-weight: 500; }
 .roi-negative { color: var(--red);   font-family: var(--font-mono); font-weight: 500; }
+.roi-neutral  { color: var(--text-muted); font-family: var(--font-mono); font-weight: 500; }
 
 .btn-detail {
   padding: 6px 16px;
@@ -434,91 +435,7 @@ button { cursor: pointer; border: none; background: none; font-family: inherit; 
 .card:nth-child(3) { animation-delay: 0.3s; }
 .card:nth-child(4) { animation-delay: 0.4s; }
 
-.compare-section {
-  padding: 40px 20px;
-}
-
-.compare-controls {
-  display: flex;
-  gap: 20px;
-  justify-content: center;
-  margin: 30px 0;
-}
-
-.compare-controls select {
-  padding: 10px;
-  background: var(--bg-2);
-  border: 1px solid var(--border);
-  color: white;
-  border-radius: 5px;
-}
-
-.compare-table {
-  width: 100%;
-  margin-top: 30px;
-  border-collapse: collapse;
-}
-
-.compare-table th, .compare-table td {
-  padding: 15px;
-  text-align: left;
-  border-bottom: 1px solid var(--border);
-}
-
-.compare-table th {
-  background: var(--bg-2);
-  font-weight: bold;
-}
-
-
-.container {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 0 20px;
-}
-
-.compare-section h1 {
-  text-align: center;
-  margin: 30px 0;
-  font-size: 2.5rem;
-}
-
-.compare-controls {
-  display: flex;
-  gap: 20px;
-  justify-content: center;
-  margin: 30px 0;
-  flex-wrap: wrap;
-}
-
-.compare-controls select {
-  padding: 12px 20px;
-  background: var(--bg-2);
-  border: 1px solid var(--border);
-  color: white;
-  border-radius: 5px;
-  font-size: 1rem;
-  cursor: pointer;
-}
-
-.compare-table {
-  width: 100%;
-  margin-top: 30px;
-  border-collapse: collapse;
-}
-
-.compare-table th, .compare-table td {
-  padding: 15px;
-  text-align: left;
-  border-bottom: 1px solid var(--border);
-}
-
-.compare-table th {
-  background: var(--bg-2);
-  font-weight: bold;
-  color: var(--green);
-}
-
+/* ── Comparar (reglas unificadas en Phase 4; mismos valores efectivos que antes) ── */
 .compare-section {
   background: var(--bg);
   padding: 60px 20px;
@@ -545,24 +462,46 @@ button { cursor: pointer; border: none; background: none; font-family: inherit; 
   border: 1px solid var(--border);
   color: white;
   border-radius: 5px;
+  font-size: 1rem;
   font-weight: 500;
+  cursor: pointer;
 }
 
 .compare-table {
+  width: 100%;
+  margin-top: 30px;
+  border-collapse: collapse;
   background: var(--bg-2);
   border-radius: 10px;
   overflow: hidden;
 }
 
-.compare-table th {
-  background: var(--bg-3);
-  color: var(--green);
+.compare-table th, .compare-table td {
   padding: 15px;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
 }
 
-.compare-table td {
-  padding: 15px;
-  border-bottom: 1px solid var(--border);
+.compare-table th {
+  background: var(--bg-3);
+  font-weight: bold;
+  color: var(--green);
+}
+
+.compare-view {            /* Phase 4: vista Rentabilidad (%) / Precio (MAD) */
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: -10px 0 12px;
+}
+
+.compare-hint {
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 13px;
+  max-width: 640px;
+  margin: 0 auto 16px;
 }
 
 .watchlist-section {
@@ -630,7 +569,64 @@ button { cursor: pointer; border: none; background: none; font-family: inherit; 
   grid-column: 1 / -1;
   text-align: center;
   padding: 60px 20px;
+  color: var(--text-muted);
 }
+
+/* Phase 4: watchlist con datos de la API y favoritas */
+.watchlist-intro {
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 14px;
+  margin: -24px 0 24px;
+}
+.watchlist-heading {
+  font-family: var(--font-head);
+  font-size: 26px;
+  letter-spacing: 2px;
+  color: var(--text);
+  margin: 40px 0 0;
+}
+.watchlist-count {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  color: var(--text-muted);
+  letter-spacing: 0;
+}
+.watchlist-card { position: relative; }
+.watchlist-card.is-favourite { border-color: rgba(245,158,11,0.45); }
+.watchlist-name { color: var(--text); font-weight: 500; margin-bottom: 2px; }
+.watchlist-sector {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-dim);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  margin-bottom: 12px;
+}
+.watchlist-price { font-family: var(--font-mono); color: var(--text); }
+.watchlist-return { margin-bottom: 16px; }
+.watchlist-return span {
+  display: block;
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--text-dim);
+}
+.fav-toggle {
+  position: absolute;
+  top: 12px; right: 12px;
+  width: 36px; height: 36px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: var(--bg-3);
+  color: var(--text-muted);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  transition: color 0.2s, border-color 0.2s;
+}
+.fav-toggle:hover { color: var(--amber); border-color: var(--amber); }
+.fav-toggle[aria-pressed="true"] { color: var(--amber); border-color: rgba(245,158,11,0.45); }
 /* ── Aviso de datos simulados y estados de error (Fase 1) ── */
 .data-badge {
   font-family: var(--font-mono);
@@ -672,4 +668,64 @@ button { cursor: pointer; border: none; background: none; font-family: inherit; 
   padding: 32px !important;
   color: var(--red);
   font-size: 14px;
+}
+
+/* ── Responsive (Phase 4): el diseño de escritorio no cambia por encima de 900px ── */
+@media (max-width: 900px) {
+  .navbar {
+    flex-wrap: wrap;
+    height: auto;
+    min-height: 64px;
+    padding: 10px 20px;
+    gap: 8px 16px;
+  }
+  .nav-links {            /* los enlaces pasan a una segunda fila (sin menú hamburguesa) */
+    order: 3;
+    width: 100%;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 6px 24px;
+    padding-bottom: 4px;
+  }
+  .hero {
+    grid-template-columns: 1fr;
+    gap: 40px;
+    min-height: auto;
+    padding: 56px 24px;
+  }
+  .cards-grid { grid-template-columns: repeat(2, 1fr); }
+  .market-summary, .chart-section, .stocks-section { padding: 56px 0; }
+  .section-header { flex-wrap: wrap; gap: 8px; }
+  .stocks-table th, .stocks-table td { white-space: nowrap; }
+}
+
+@media (max-width: 600px) {
+  .navbar { padding: 10px 16px; }
+  .nav-links { gap: 6px 18px; }
+  .brand-name { font-size: 20px; letter-spacing: 2px; }
+  .data-notice { font-size: 12px; padding: 8px 16px; }
+  .container { padding: 0 16px; }
+  .hero { padding: 40px 16px; gap: 32px; }
+  .hero-actions { flex-wrap: wrap; }
+  .hero-chart-preview { height: 240px; padding: 16px; }
+  .cards-grid { grid-template-columns: 1fr; }
+  .section-title { font-size: 26px; }
+  .chart-wrap { padding: 16px; height: 300px; }
+  .stocks-table th, .stocks-table td { padding: 12px 14px; }
+  .compare-section, .watchlist-section { padding: 32px 0; }
+  .compare-section h1, .watchlist-section h1 { font-size: 2rem; margin: 16px 0 24px; }
+  .compare-table th, .compare-table td { padding: 12px 10px; }
+}
+
+/* Comparar: entre 741 y 900 px, una sola fila sin saltos ("vs" centrado en vertical; los
+   selectores pueden encogerse en lugar de saltar de línea); hasta 740 px, donde ya no caben
+   a su ancho natural, selectores apilados con "vs" centrado entre ellos. */
+@media (max-width: 900px) {
+  .compare-controls { flex-wrap: nowrap; align-items: center; }
+  .compare-controls select { flex: 0 1 auto; min-width: 0; }
+}
+@media (max-width: 740px) {
+  .compare-controls { flex-direction: column; align-items: stretch; gap: 8px; }
+  .compare-controls select { width: 100%; }
+  .compare-controls > span { text-align: center; }
 }

@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>Casablanca Stock Analyzer — Detalle</title>
+  <title>Análisis — CasaBourse</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.3/dist/chart.umd.min.js" integrity="sha384-15+MaZPOQzB6LgzespevqKOM2SRE6r5627BhWsFOtm0OQQS0adbw35Gsmt3mxPVE" crossorigin="anonymous"></script>
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/stock.css">
 </head>
@@ -32,22 +32,16 @@
     <strong>Datos simulados.</strong> Proyecto académico: los precios se generan artificialmente y no son cotizaciones reales de la Bolsa de Casablanca. No constituye asesoramiento financiero.
   </div>
 
-  <div class="stock-page">
+  <main id="main" class="stock-page">
 
     <div class="container">
 
       <div class="stock-header">
         <a href="index.html" class="back-btn">← Volver al mercado</a>
         <div class="ticker-selector">
-          <label>Empresa</label>
+          <label for="tickerSelect">Empresa</label>
           <select id="tickerSelect">
-            <option value="IAM">IAM — Maroc Telecom</option>
-            <option value="ATW">ATW — Attijariwafa Bank</option>
-            <option value="BCP">BCP — Banque Centrale Populaire</option>
-            <option value="CIH">CIH — CIH Bank</option>
-            <option value="LBV">LBV — Label Vie</option>
-            <option value="MNG">MNG — Managem</option>
-            <option value="TQM">TQM — Taqa Morocco</option>
+            <option value="">Cargando…</option>
           </select>
         </div>
       </div>
@@ -117,7 +111,7 @@
           </div>
         </div>
         <div class="chart-wrap" style="height:400px">
-          <canvas id="stockChart"></canvas>
+          <canvas id="stockChart" role="img" aria-label="Precio de cierre diario y media móvil de 20 días (MAD)">Gráfico del precio de cierre diario y su media móvil de 20 días. Los últimos 30 días están en la tabla «Datos diarios».</canvas>
         </div>
       </div>
 
@@ -126,7 +120,7 @@
           <h2 class="section-title">Datos diarios</h2>
           <span class="table-count" id="tableCount"></span>
         </div>
-        <div class="table-wrap">
+        <div class="table-wrap" role="region" aria-label="Datos diarios" tabindex="0">
           <table class="stocks-table">
             <thead>
               <tr>
@@ -147,7 +141,7 @@
       </div>
 
     </div>
-  </div>
+  </main>
 
   <footer class="footer">
     <div class="container">
@@ -160,6 +154,7 @@
   </footer>
 
   <script src="js/api.js"></script>
+  <script src="js/common.js"></script>
   <script src="js/stock.js"></script>
 </body>
 </html>

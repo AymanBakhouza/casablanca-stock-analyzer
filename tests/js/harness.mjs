@@ -12,6 +12,12 @@
 //   - The snippet may return a Promise; its resolved value is printed as JSON.
 //   - Recorded state: __elements (id -> stub), __errors (console.error calls),
 //     __charts (Chart instances), __fetched (requested URLs).
+//   - Element stubs record attributes, classes and event listeners;
+//     __dispatch(id, type, event) calls the listeners registered on an element.
+//   - element.querySelector('…[attr="value"]') finds a child in the element's innerHTML by that
+//     attribute; the child's focus() sets document.activeElement to {parent, selector}.
+//   - window.localStorage is an in-memory store; __storage.fail = 'get' | 'set' | 'access'
+//     makes reads, writes or the access itself throw (as in private modes or full quotas).
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
@@ -21,15 +27,53 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '.
 const [scriptList, snippet, override] = process.argv.slice(2);
 
 function makeElement(id) {
+  const classes = new Set();
+  const attributes = {};
+  const listeners = {};
   return {
     id, value: '', textContent: '', innerHTML: '', className: '', hidden: false, style: {}, dataset: {},
-    classList: { add() {}, remove() {} },
-    addEventListener() {},
+    disabled: false, title: '',
+    attributes, listeners,
+    classList: {
+      add: (...c) => c.forEach(x => classes.add(x)),
+      remove: (...c) => c.forEach(x => classes.delete(x)),
+      toggle: (c, on) => ((on ?? !classes.has(c)) ? classes.add(c) : classes.delete(c), classes.has(c)),
+      contains: c => classes.has(c),
+    },
+    setAttribute(name, value) { attributes[name] = String(value); },
+    getAttribute(name) { return name in attributes ? attributes[name] : null; },
+    removeAttribute(name) { delete attributes[name]; },
+    addEventListener(type, fn) { (listeners[type] ??= []).push(fn); },
+    querySelector(selector) {
+      const m = selector.match(/\[([\w-]+)="([^"]*)"\]/);
+      if (!m || !this.innerHTML.includes(`${m[1]}="${m[2]}"`)) return null;
+      return { focus: () => { context.document.activeElement = { parent: id, selector }; } };
+    },
     getContext() {
       return { createLinearGradient: () => ({ addColorStop() {} }) };
     },
   };
 }
+
+const storageState = { data: {}, fail: null };
+const localStorage = {
+  getItem(key) {
+    if (storageState.fail === 'get') throw new Error('SecurityError: storage disabled');
+    return Object.prototype.hasOwnProperty.call(storageState.data, key) ? storageState.data[key] : null;
+  },
+  setItem(key, value) {
+    if (storageState.fail === 'set') throw new Error('QuotaExceededError');
+    storageState.data[key] = String(value);
+  },
+  removeItem(key) { delete storageState.data[key]; },
+};
+const windowStub = { location: { search: '' } };
+Object.defineProperty(windowStub, 'localStorage', {
+  get() {
+    if (storageState.fail === 'access') throw new Error('SecurityError: access denied');
+    return localStorage;
+  },
+});
 
 const elements = {};
 const errors = [];
@@ -43,10 +87,11 @@ const context = {
     getElementById: id => (elements[id] ??= makeElement(id)),
     querySelector: sel => (elements[sel] ??= makeElement(sel)),
     querySelectorAll: () => [],
+    activeElement: null,
     addEventListener() {},
     title: '',
   },
-  window: { location: { search: '' } },
+  window: windowStub,
   history: { replaceState() {} },
   URLSearchParams,
   performance: { now: () => 0 },
@@ -71,10 +116,17 @@ const context = {
     const body = fs.readFileSync(file, 'utf8');
     return { ok: true, status: 200, text: async () => body, json: async () => JSON.parse(body) };
   },
-  __elements: elements,
+  // Like getElementById: an element is created on first access, from the page or the test.
+  __elements: new Proxy(elements, {
+    get: (target, key) => (typeof key === 'string' ? (target[key] ??= makeElement(key)) : target[key]),
+  }),
   __errors: errors,
   __charts: charts,
   __fetched: fetched,
+  __storage: storageState,
+  __dispatch: async (id, type, event = {}) => {
+    for (const fn of elements[id]?.listeners[type] ?? []) await fn(event);
+  },
 };
 context.globalThis = context;
 vm.createContext(context);

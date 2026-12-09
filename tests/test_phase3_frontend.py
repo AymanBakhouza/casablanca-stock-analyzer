@@ -13,9 +13,9 @@ import pytest
 from conftest import ROOT, TICKERS
 
 V1 = ROOT / "data" / "api" / "v1"
-STOCK = "js/api.js,js/stock.js"
-HOME = "js/api.js,js/main.js"
-COMPARE = "js/api.js,js/compare.js"
+STOCK = "js/api.js,js/common.js,js/stock.js"
+HOME = "js/api.js,js/common.js,js/main.js"
+COMPARE = "js/api.js,js/common.js,js/compare.js"
 
 pytestmark = pytest.mark.js
 

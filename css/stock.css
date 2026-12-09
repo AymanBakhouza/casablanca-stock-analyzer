@@ -45,7 +45,6 @@
   padding: 9px 16px;
   border-radius: var(--radius-sm);
   cursor: pointer;
-  outline: none;
   transition: border-color 0.2s;
 }
 .ticker-selector select:focus { border-color: var(--green); }
@@ -250,4 +249,10 @@
 
 @media (max-width: 600px) {
   .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+  .stock-page { padding: 32px 0 56px; }
+  .ticker-selector { width: 100%; }
+  .ticker-selector select { flex: 1; min-width: 0; }
+  .company-name { font-size: 28px; }
+  .price-value { font-size: 40px; }
+  .company-price { flex-wrap: wrap; }
 }

@@ -1,19 +1,7 @@
-
-
 // Phase 3: esta página solo MUESTRA resultados. Todas las cifras financieras
 // (rentabilidad, volatilidad, medias móviles, drawdown, tendencia, variación diaria)
 // llegan calculadas desde el backend (contrato API v1: prices + metrics).
-// Metodología: docs/METHODOLOGY.md.
-
-const TICKER_COLORS = {
-  IAM: '#00c896',
-  ATW: '#3b82f6',
-  BCP: '#f59e0b',
-  CIH: '#a855f7',
-  LBV: '#ef4444',
-  MNG: '#06b6d4',
-  TQM: '#f97316',
-};
+// Metodología: docs/METHODOLOGY.md. Presentación compartida: js/common.js.
 
 const TREND_LABELS = {
   alcista: 'Alcista',
@@ -30,16 +18,7 @@ const UNAVAILABLE_LABELS = {
   calendar_not_covered: 'Calendario bursátil no disponible para el periodo',
 };
 
-// Formato de presentación (no calcula nada).
-function fmtPct(value, decimals = 2, signed = true) {
-  if (value === null || value === undefined) return '—';
-  const sign = signed && value >= 0 ? '+' : '';
-  return sign + value.toFixed(decimals) + '%';
-}
-
-function fmtMAD(value) {
-  return value === null || value === undefined ? '—' : value.toFixed(2) + ' MAD';
-}
+const { fmtPct, fmtMAD } = CasaUI;
 
 async function loadStock(ticker) {
   const [prices, metrics] = await Promise.all([CasaAPI.getPrices(ticker), CasaAPI.getMetrics(ticker)]);
@@ -49,7 +28,7 @@ async function loadStock(ticker) {
 let chartInstance = null;
 
 function renderChart(rows, metrics, ticker) {
-  const color   = TICKER_COLORS[ticker] || '#00c896';
+  const color   = CasaUI.colorFor(ticker);
   const labels  = rows.map(r => r.date.slice(5));
   const prices  = rows.map(r => r.close);
   const maData  = metrics.series.sma_20;  // SMA 20 calculada en el backend
@@ -93,43 +72,16 @@ function renderChart(rows, metrics, ticker) {
         }
       ]
     },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      interaction: { mode: 'index', intersect: false },
+    options: CasaUI.chartOptions({
       plugins: {
         legend: { display: false },
-        tooltip: {
-          backgroundColor: '#0d1318',
-          borderColor: '#1a2530',
-          borderWidth: 1,
-          titleColor: '#6b7f8f',
-          padding: 12,
-          callbacks: {
-            label: ctx => `  ${ctx.dataset.label}: ${ctx.parsed.y?.toFixed(2) ?? '—'} MAD`
-          }
-        }
+        tooltip: CasaUI.tooltip(ctx => `  ${ctx.dataset.label}: ${ctx.parsed.y?.toFixed(2) ?? '—'} MAD`),
       },
-      scales: {
-        x: {
-          grid: { color: 'rgba(255,255,255,0.03)' },
-          ticks: {
-            color: '#3d5060',
-            font: { family: 'DM Mono', size: 10 },
-            maxTicksLimit: 12,
-          }
-        },
-        y: {
-          grid: { color: 'rgba(255,255,255,0.04)' },
-          ticks: {
-            color: '#6b7f8f',
-            font: { family: 'DM Mono', size: 10 },
-            callback: v => v.toFixed(0) + ' MAD',
-          }
-        }
-      }
-    }
+      scales: CasaUI.axes(v => v.toFixed(0) + ' MAD'),
+    })
   });
+  CasaUI.describeChart('stockChart',
+    `Precio de cierre diario de ${ticker} en 2024 y su media móvil de 20 días (MAD)`);
 }
 
 function setText(id, text, title = '') {
@@ -230,8 +182,8 @@ async function updatePage(companies, ticker) {
     stock = await loadStock(ticker);
   } catch (err) {
     console.error('Error cargando datos:', err);
-    showNotice('No se pudieron cargar los datos. Inténtalo de nuevo más tarde.');
-    renderEmptyState('Datos no disponibles.');
+    showNotice(CasaUI.MESSAGES.loadError);
+    renderEmptyState(CasaUI.MESSAGES.unavailable);
     return;
   }
   if (current !== requestId) return;  // el usuario ya eligió otra empresa
@@ -240,24 +192,16 @@ async function updatePage(companies, ticker) {
   renderChart(stock.rows, stock.metrics, ticker);
   renderTable(stock.rows, stock.metrics);
 
-  const color = TICKER_COLORS[ticker] || '#00c896';
+  const color = CasaUI.colorFor(ticker);
   document.getElementById('companyBadge').style.color       = color;
   document.getElementById('companyBadge').style.borderColor = color + '50';
   document.getElementById('companyBadge').style.background  = color + '15';
 }
 
 // ── Avisos y estados de error ──
-function showNotice(message) {
-  const el = document.getElementById('pageNotice');
-  el.textContent = message;  // textContent: el valor de la URL nunca se interpreta como HTML
-  el.hidden = false;
-}
-
-function hideNotice() {
-  const el = document.getElementById('pageNotice');
-  el.textContent = '';
-  el.hidden = true;
-}
+// textContent (CasaUI.showNotice): el valor de la URL nunca se interpreta como HTML.
+const showNotice = message => CasaUI.showNotice('pageNotice', message);
+const hideNotice = () => CasaUI.hideNotice('pageNotice');
 
 const KPI_IDS = ['kpiOpen', 'kpiClose', 'kpiROI', 'kpiHigh', 'kpiLow', 'kpiVol', 'kpiDrawdown', 'kpiTrend'];
 const KPI_SUB_IDS = ['kpiAnnualized', 'kpiHighDate', 'kpiLowDate', 'kpiDrawdownDates'];
@@ -281,10 +225,11 @@ async function init() {
   try {
     const list = await CasaAPI.getCompanies();
     companies = Object.fromEntries(list.map(c => [c.ticker, c]));
+    CasaUI.fillTickerSelect(select, list);  // opciones desde la API, no fijas en el HTML
   } catch (err) {
     console.error('Error cargando datos:', err);
-    showNotice('No se pudieron cargar los datos. Inténtalo de nuevo más tarde.');
-    renderEmptyState('Datos no disponibles.');
+    showNotice(CasaUI.MESSAGES.loadError);
+    renderEmptyState(CasaUI.MESSAGES.unavailable);
     return;
   }
 

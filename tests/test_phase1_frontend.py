@@ -105,7 +105,7 @@ def test_scripts_are_loaded_in_order():
 
 # ── Homepage behaviour (audit P0-1, P0-2, P0-3) ─────────────────────────────
 
-HOME = "js/api.js,js/main.js"
+HOME = "js/api.js,js/common.js,js/main.js"
 HOME_SNIPPET = """init().then(() => ({
   charts: __charts.map(c => ({label: c.config.data.datasets[0].label ?? null,
                               points: c.config.data.datasets[0].data.length})),
@@ -159,7 +159,7 @@ def test_api_client_reports_error_codes(run_js):
 
 # ── Stock page: ticker handling and load errors (audit P1-6) ────────────────
 
-STOCK = "js/api.js,js/stock.js"  # Phase 3: the stock page loads the API v1 contract
+STOCK = "js/api.js,js/common.js,js/stock.js"  # Phase 3: the stock page loads the API v1 contract
 STOCK_SNIPPET = """(window.location.search = %r, init()).then(() => ({
   notice: __elements.pageNotice?.textContent ?? '',
   noticeHtml: __elements.pageNotice?.innerHTML ?? '',
@@ -211,7 +211,7 @@ def test_stock_page_load_error(run_js):
 
 # ── Compare page: load errors (audit P1-6) ──────────────────────────────────
 
-COMPARE = "js/api.js,js/compare.js"  # Phase 3: the compare page loads the API v1 contract
+COMPARE = "js/api.js,js/common.js,js/compare.js"  # Phase 3: the compare page loads the API v1 contract
 
 
 @pytest.mark.js
@@ -225,7 +225,9 @@ def test_compare_page_renders(run_js):
 @pytest.mark.js
 @pytest.mark.parametrize("failure", ["status:404", "network-error"])
 def test_compare_page_load_error(run_js, failure):
-    snippet = "renderComparison().then(() => ({charts: __charts.length, body: __elements.compareBody.innerHTML, errors: __errors.length}))"
+    # Phase 4: the selects are filled from the API, so the first request that can fail is the
+    # company list loaded by init() (the page's entry point).
+    snippet = "init().then(() => ({charts: __charts.length, body: __elements.compareBody.innerHTML, errors: __errors.length}))"
     got = run_js(COMPARE, snippet, fetch_override=failure)
     assert got["charts"] == 0 and got["errors"] == 1
     assert "No se pudieron cargar los datos" in got["body"]

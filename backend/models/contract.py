@@ -19,7 +19,9 @@ from datetime import date
 from market_calendar import default_calendar
 from services import financial as fin
 
-SCHEMA_VERSION = "1.1"  # 1.1 (Phase 3): adds metrics/<TICKER> and summary documents
+# 1.1 (Phase 3): adds metrics/<TICKER> and summary documents.
+# 1.2 (Phase 4): adds metrics/<TICKER> → series.cumulative_price_return_pct (additive).
+SCHEMA_VERSION = "1.2"
 CURRENCY = "MAD"
 TICKER_PATTERN = re.compile(r"^[A-Z0-9]{1,10}$")
 
@@ -106,6 +108,9 @@ METHODOLOGY = {
                     "closes; missing closes in between do not affect it; price return only, "
                     "dividends not included (not a total return)",
     "daily_return": "simple: P_t / P_(t-1) - 1; log: ln(P_t / P_(t-1)); never across a missing day",
+    "cumulative_price_return_series": "(close_t - first_close) / first_close for every date, "
+                                      "from the first valid close; null where the close is "
+                                      "missing; the last value equals price_return",
     "annualized_return": "(1 + price_return)^(252 / n) - 1 with n = elapsed session intervals "
                          "(exchange calendar); null when any session is missing (data_gaps), "
                          "when the calendar does not cover the period (calendar_not_covered) "
@@ -176,6 +181,8 @@ def metrics(df, ticker: str) -> dict:
             for k, series in ((k, fin.sma(cal_closes, k)) for k in fin.SMA_WINDOWS)}
     all_daily = fin.simple_returns(cal_closes)
     daily = [all_daily[i] for i in rows]
+    all_cumulative = fin.cumulative_price_return_series(cal_closes)
+    cumulative = [all_cumulative[i] for i in rows]
     hi = max(range(len(highs)), key=lambda i: (highs[i], -i))
     lo = min(range(len(lows)), key=lambda i: (lows[i], i))
     if tr["state"] == fin.Unavailable.INSUFFICIENT_DATA:
@@ -224,6 +231,7 @@ def metrics(df, ticker: str) -> dict:
         "series": {
             "dates": dates,
             "daily_return_pct": [_pct4(v) for v in daily],
+            "cumulative_price_return_pct": [_pct4(v) for v in cumulative],
             "sma_20": [_price4(v) for v in smas[20]],
             "sma_50": [_price4(v) for v in smas[50]],
             "sma_200": [_price4(v) for v in smas[200]],

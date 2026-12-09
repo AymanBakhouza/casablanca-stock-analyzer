@@ -3,9 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Watchlist — CASABOURSE</title>
+    <title>Watchlist — CasaBourse</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -30,17 +30,26 @@
     <strong>Datos simulados.</strong> Proyecto académico: los precios se generan artificialmente y no son cotizaciones reales de la Bolsa de Casablanca. No constituye asesoramiento financiero.
   </div>
 
+  <main id="main">
   <section class="watchlist-section">
     <div class="container">
       <h1>Mi Watchlist</h1>
+      <p class="watchlist-intro">Marca ☆ las empresas que quieras seguir. Tus favoritas se guardan solo en este navegador.</p>
+      <div class="page-notice" id="pageNotice" role="alert" hidden></div>
+      <p class="visually-hidden" id="watchlistStatus" role="status"></p>
+
+      <h2 class="watchlist-heading">Favoritas <span class="watchlist-count" id="favouritesCount"></span></h2>
+      <div class="watchlist-grid" id="favouritesGrid">
+        <div class="watchlist-empty">Cargando datos...</div>
+      </div>
+
+      <h2 class="watchlist-heading">Todas las empresas</h2>
       <div class="watchlist-grid" id="watchlistGrid">
-        <div class="watchlist-empty">
-          <p>📌 Selecciona empresas para agregar a tu watchlist</p>
-          <a href="compare.html" class="btn-primary">Explorar empresas →</a>
-        </div>
+        <div class="watchlist-empty">Cargando datos...</div>
       </div>
     </div>
   </section>
+  </main>
 
   <footer class="footer">
     <div class="container">
@@ -52,6 +61,8 @@
     </div>
   </footer>
 
+  <script src="js/api.js"></script>
+  <script src="js/common.js"></script>
   <script src="js/watchlist.js"></script>
 </body>
 </html>

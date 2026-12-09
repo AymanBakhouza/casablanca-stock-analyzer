@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>Casablanca Stock Analyzer</title>
+  <title>Mercado — CasaBourse</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.3/dist/chart.umd.min.js" integrity="sha384-15+MaZPOQzB6LgzespevqKOM2SRE6r5627BhWsFOtm0OQQS0adbw35Gsmt3mxPVE" crossorigin="anonymous"></script>
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -31,6 +31,7 @@
     <strong>Datos simulados.</strong> Proyecto académico: los precios se generan artificialmente y no son cotizaciones reales de la Bolsa de Casablanca. No constituye asesoramiento financiero.
   </div>
 
+  <main id="main">
   <section class="hero">
     <div class="hero-bg-pattern"></div>
     <div class="hero-content">
@@ -43,7 +44,7 @@
       </div>
     </div>
     <div class="hero-chart-preview">
-      <canvas id="heroMiniChart"></canvas>
+      <canvas id="heroMiniChart" role="img" aria-label="Evolución del precio de cierre de IAM en 2024">Gráfico del precio de cierre de IAM en 2024.</canvas>
     </div>
   </section>
 
@@ -53,10 +54,11 @@
         <h2 class="section-title">Resumen del Mercado</h2>
         <span class="section-date" id="fechaHoy"></span>
       </div>
+      <div class="page-notice" id="pageNotice" role="alert" hidden></div>
       <div class="cards-grid">
         <div class="card card--green">
           <div class="card-icon">🏢</div>
-          <div class="card-value" data-count="7">0</div>
+          <div class="card-value" id="companyCount">—</div>
           <div class="card-label">Empresas cotizadas</div>
           <div class="card-sub">Analizadas en este proyecto</div>
         </div>
@@ -86,18 +88,10 @@
     <div class="container">
       <div class="chart-header">
         <h2 class="section-title">Evolución de Precios 2024</h2>
-        <div class="chart-controls">
-          <button class="chip active" data-ticker="IAM">IAM</button>
-          <button class="chip" data-ticker="ATW">ATW</button>
-          <button class="chip" data-ticker="BCP">BCP</button>
-          <button class="chip" data-ticker="CIH">CIH</button>
-          <button class="chip" data-ticker="LBV">LBV</button>
-          <button class="chip" data-ticker="MNG">MNG</button>
-          <button class="chip" data-ticker="TQM">TQM</button>
-        </div>
+        <div class="chart-controls" id="chartChips" role="group" aria-label="Empresa del gráfico"></div>
       </div>
       <div class="chart-wrap">
-        <canvas id="mainChart"></canvas>
+        <canvas id="mainChart" role="img" aria-label="Precio de cierre diario en 2024 (MAD)">Gráfico del precio de cierre diario. Los valores están en la tabla «Todas las empresas».</canvas>
       </div>
     </div>
   </section>
@@ -105,7 +99,7 @@
   <section class="stocks-section">
     <div class="container">
       <h2 class="section-title">Todas las Empresas</h2>
-      <div class="table-wrap">
+      <div class="table-wrap" role="region" aria-label="Tabla de empresas" tabindex="0">
         <table class="stocks-table">
           <thead>
             <tr>
@@ -127,6 +121,8 @@
     </div>
   </section>
 
+  </main>
+
   <footer class="footer">
     <div class="container">
       <div class="nav-brand" style="justify-content:center; margin-bottom:12px;">
@@ -139,6 +135,7 @@
   </footer>
 
   <script src="js/api.js"></script>
+  <script src="js/common.js"></script>
   <script src="js/main.js"></script>
 </body>
 </html>

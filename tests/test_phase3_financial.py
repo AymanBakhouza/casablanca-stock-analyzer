@@ -418,7 +418,7 @@ def test_static_metrics_and_summary_exist():
     for t in TICKERS:
         assert (STATIC_V1 / "metrics" / f"{t}.json").is_file()
     assert json.loads((STATIC_V1 / "summary.json").read_text())["company_count"] == 7
-    assert json.loads((STATIC_V1 / "meta.json").read_text())["schema_version"] == "1.1"
+    assert json.loads((STATIC_V1 / "meta.json").read_text())["schema_version"] == "1.2"  # 1.2: Phase 4
 
 
 def test_methodology_is_documented(served):

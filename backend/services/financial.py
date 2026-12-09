@@ -98,6 +98,20 @@ def cumulative_price_return(closes: Sequence[Number]) -> Number:
     return (last - first) / first
 
 
+def cumulative_price_return_series(closes: Sequence[Number]) -> list[Number]:
+    """R_t = (P_t - P_first) / P_first for every t, from the first valid close of the series.
+
+    The cumulative price return of each date, measured from a common starting point, so
+    series with different price levels can be compared (the compare page). It is the same
+    expression as ``cumulative_price_return``: the last valid value equals that figure.
+    None before the first valid close and wherever the close is missing (no value is
+    carried across a gap).
+    """
+    c = clean(closes)
+    first = next((p for p in c if p is not None), None)
+    return [None if first is None or p is None else (p - first) / first for p in c]
+
+
 def period_daily_returns(closes: Sequence[Number]) -> int:
     """Positions between the first and last valid close of the series (0 if fewer than 2).
 

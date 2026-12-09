@@ -13,8 +13,8 @@ fetch_data.py ──► data/stocks.csv ──► scripts/db.py ingest ──►
 * All paths are resolved with `pathlib` from the project files (`backend/paths.py`), never
   from the current working directory. `CASABOURSE_DB` can point to another database file.
 
-> The frontend pages `stock.html` and `compare.html` still fetch `data/stocks.csv` in the
-> browser (Phase 1 left them unchanged). That is a frontend path and is not covered by Phase 2.
+> No frontend page reads `data/stocks.csv`. Since Phase 3 every page reads the API v1 contract
+> (`data/api/v1/*.json`, or Flask `/api/v1`) through `js/api.js`.
 
 ## Commands
 

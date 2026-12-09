@@ -3,11 +3,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Comparar — CASABOURSE</title>
+    <title>Comparar — CasaBourse</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="css/style.css">
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.3/dist/chart.umd.min.js" integrity="sha384-15+MaZPOQzB6LgzespevqKOM2SRE6r5627BhWsFOtm0OQQS0adbw35Gsmt3mxPVE" crossorigin="anonymous"></script>
 </head>
 <body>
     <nav class="navbar">
@@ -26,24 +26,48 @@
   <div class="data-notice" role="note">
     <strong>Datos simulados.</strong> Proyecto académico: los precios se generan artificialmente y no son cotizaciones reales de la Bolsa de Casablanca. No constituye asesoramiento financiero.
   </div>
-    
+
+  <main id="main">
     <section class="compare-section">
         <div class="container">
             <h1>Comparar Empresas</h1>
+            <div class="page-notice" id="pageNotice" role="alert" hidden></div>
             <div class="compare-controls">
-                <select id="ticker1"><option>IAM</option><option>ATW</option><option>BCP</option><option>CIH</option><option>LBV</option><option>MNG</option><option>TQM</option></select>
-                <span>vs</span>
-                <select id="ticker2"><option selected>ATW</option><option>IAM</option><option>BCP</option><option>CIH</option><option>LBV</option><option>MNG</option><option>TQM</option></select>
+                <label for="ticker1" class="visually-hidden">Primera empresa</label>
+                <select id="ticker1"><option value="">Cargando…</option></select>
+                <span aria-hidden="true">vs</span>
+                <label for="ticker2" class="visually-hidden">Segunda empresa</label>
+                <select id="ticker2"><option value="">Cargando…</option></select>
             </div>
-            <div class="chart-wrap"><canvas id="compareChart"></canvas></div>
+            <div class="compare-view" role="group" aria-label="Vista del gráfico">
+                <button type="button" class="chip active" id="viewReturn" data-view="return" aria-pressed="true">Rentabilidad (%)</button>
+                <button type="button" class="chip" id="viewPrice" data-view="price" aria-pressed="false">Precio (MAD)</button>
+            </div>
+            <p class="compare-hint" id="chartHint">Rentabilidad acumulada de precio desde el primer cierre de 2024: ambas empresas parten de 0&nbsp;%, aunque coticen a precios muy distintos.</p>
+            <div class="chart-wrap" id="compareChartWrap">
+                <canvas id="compareChart" role="img" aria-label="Comparación de dos empresas en 2024">Gráfico comparativo. Los valores principales están en la tabla inferior.</canvas>
+            </div>
             <table class="compare-table">
-                <thead><tr><th>Métrica</th><th id="h1">IAM</th><th id="h2">ATW</th></tr></thead>
-                <tbody id="compareBody"></tbody>
+                <caption class="visually-hidden">Comparación de las dos empresas seleccionadas</caption>
+                <thead><tr><th scope="col">Métrica</th><th scope="col" id="h1">—</th><th scope="col" id="h2">—</th></tr></thead>
+                <tbody id="compareBody"><tr><td colspan="3" class="loading-row">Cargando datos...</td></tr></tbody>
             </table>
         </div>
     </section>
-    
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      <div class="nav-brand" style="justify-content:center; margin-bottom:12px;">
+        <span class="brand-icon">◈</span>
+        <span class="brand-name">CASA<span class="brand-accent">BOURSE</span></span>
+      </div>
+      <p class="footer-text">Proyecto académico — DAW · ITP Granada · 2026</p>
+    </div>
+  </footer>
+
     <script src="js/api.js"></script>
+    <script src="js/common.js"></script>
     <script src="js/compare.js"></script>
 </body>
 </html>

@@ -1,23 +1,4 @@
-
-const TICKER_COLORS = {
-  IAM: '#00c896',
-  ATW: '#3b82f6',
-  BCP: '#f59e0b',
-  CIH: '#a855f7',
-  LBV: '#ef4444',
-  MNG: '#06b6d4',
-  TQM: '#f97316',
-};
-
-const SECTORS = {
-  IAM: 'Telecomunicaciones',
-  ATW: 'Banca',
-  BCP: 'Banca',
-  CIH: 'Banca',
-  LBV: 'Distribución',
-  MNG: 'Minería',
-  TQM: 'Energía',
-};
+// Página Mercado. Datos: contrato API v1 (js/api.js); presentación: js/common.js.
 
 // Carga el contrato API v1 (js/api.js). Los precios se adaptan a la forma de fila que
 // usan los gráficos: { ticker, fecha, cierre, ... }. Las cifras financieras (rentabilidad,
@@ -39,11 +20,7 @@ async function loadMarketData() {
   return { companies, summary, rows };
 }
 
-// Formato de presentación (no calcula nada).
-function fmtPct(value, decimals = 2) {
-  if (value === null || value === undefined) return '—';
-  return (value >= 0 ? '+' : '') + value.toFixed(decimals) + '%';
-}
+const { fmtPct, escapeHTML } = CasaUI;
 
 function groupByTicker(data) {
   return data.reduce((acc, row) => {
@@ -54,6 +31,10 @@ function groupByTicker(data) {
 }
 
 function animateCount(el, target, decimals = 0, prefix = '', suffix = '') {
+  if (CasaUI.prefersReducedMotion()) {  // sin animación si el usuario la reduce
+    el.textContent = prefix + target.toFixed(decimals) + suffix;
+    return;
+  }
   const duration = 1200;
   const start    = performance.now();
   const from     = 0;
@@ -74,7 +55,7 @@ function renderMainChart(data, ticker) {
   const rows   = data[ticker];
   const labels = rows.map(r => r.fecha.slice(5)); // MM-DD
   const values = rows.map(r => r.cierre);
-  const color  = TICKER_COLORS[ticker];
+  const color  = CasaUI.colorFor(ticker);
 
   const ctx = document.getElementById('mainChart').getContext('2d');
 
@@ -101,42 +82,15 @@ function renderMainChart(data, ticker) {
         pointHoverBackgroundColor: color,
       }]
     },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      interaction: { mode: 'index', intersect: false },
+    options: CasaUI.chartOptions({
       plugins: {
         legend: { display: false },
-        tooltip: {
-          backgroundColor: '#0d1318',
-          borderColor: '#1a2530',
-          borderWidth: 1,
-          titleColor: '#6b7f8f',
-          bodyColor: color,
-          padding: 12,
-          callbacks: {
-            label: ctx => `  ${ctx.parsed.y.toFixed(2)} MAD`
-          }
-        }
+        tooltip: CasaUI.tooltip(ctx => `  ${ctx.parsed.y.toFixed(2)} MAD`, { bodyColor: color }),
       },
-      scales: {
-        x: {
-          grid: { color: 'rgba(255,255,255,0.03)' },
-          ticks: {
-            color: '#3d5060', font: { family: 'DM Mono', size: 10 },
-            maxTicksLimit: 12,
-          }
-        },
-        y: {
-          grid: { color: 'rgba(255,255,255,0.04)' },
-          ticks: {
-            color: '#6b7f8f', font: { family: 'DM Mono', size: 10 },
-            callback: v => v.toFixed(0) + ' MAD',
-          }
-        }
-      }
-    }
+      scales: CasaUI.axes(v => v.toFixed(0) + ' MAD'),
+    })
   });
+  CasaUI.describeChart('mainChart', `Precio de cierre diario de ${ticker} en 2024 (MAD)`);
 }
 
 function renderHeroChart(data) {
@@ -167,6 +121,7 @@ function renderHeroChart(data) {
     options: {
       responsive: true,
       maintainAspectRatio: false,
+      animation: CasaUI.prefersReducedMotion() ? false : undefined,
       plugins: { legend: { display: false }, tooltip: { enabled: false } },
       scales: {
         x: { display: false },
@@ -187,13 +142,13 @@ function renderTable(companies) {
     tbody.innerHTML += `
       <tr>
         <td style="color: var(--text-dim); font-family: var(--font-mono)">${i + 1}</td>
-        <td><strong>${c.name}</strong></td>
-        <td><span class="ticker-badge">${c.ticker}</span></td>
-        <td><span class="sector-tag">${c.sector || SECTORS[c.ticker] || '—'}</span></td>
+        <td><strong>${escapeHTML(c.name)}</strong></td>
+        <td><span class="ticker-badge">${escapeHTML(c.ticker)}</span></td>
+        <td><span class="sector-tag">${escapeHTML(c.sector || '—')}</span></td>
         <td style="font-family:var(--font-mono)">${c.first_close.toFixed(2)} MAD</td>
         <td style="font-family:var(--font-mono)">${c.last_close.toFixed(2)} MAD</td>
         <td class="${roiClass}">${fmtPct(roi)}</td>
-        <td><a href="stock.html?ticker=${c.ticker}" class="btn-detail">Ver →</a></td>
+        <td><a href="stock.html?ticker=${encodeURIComponent(c.ticker)}" class="btn-detail">Ver →</a></td>
       </tr>
     `;
   });
@@ -215,30 +170,45 @@ function renderCards(data, summary) {
   medianEl.title = summary.definition;
   animateCount(medianEl, median, 2, median >= 0 ? '+' : '', '%');
 
-  const countEl = document.querySelector('[data-count="7"]');
-  animateCount(countEl, summary.company_count);
+  animateCount(document.getElementById('companyCount'), summary.company_count);
 
   document.getElementById('fechaHoy').textContent =
     new Date().toLocaleDateString('es-ES', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
 }
 
 
-function initChips(data) {
-  document.querySelectorAll('.chip').forEach(btn => {
-    btn.addEventListener('click', () => {
-      document.querySelectorAll('.chip').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      renderMainChart(data, btn.dataset.ticker);
-    });
+// Botones de empresa generados desde la API (antes estaban fijos en el HTML).
+function renderChips(companies, active) {
+  document.getElementById('chartChips').innerHTML = CasaUI.chipsHTML(companies, active);
+}
+
+function selectChip(companies, data, ticker) {
+  if (!data[ticker]) return;
+  renderChips(companies, ticker);
+  renderMainChart(data, ticker);
+}
+
+function initChips(companies, data) {
+  document.getElementById('chartChips').addEventListener('click', event => {
+    const btn = event.target && event.target.closest ? event.target.closest('.chip') : null;
+    if (btn) selectChip(companies, data, btn.dataset.ticker);
   });
 }
 
 
+// Estado de error completo (Phase 4): aviso visible, tarjetas y gráficos vacíos, tabla con mensaje.
 function renderLoadError() {
-  const tbody = document.getElementById('stocksTableBody');
+  CasaUI.showNotice('pageNotice', CasaUI.MESSAGES.loadError);
+  ['companyCount', 'bestStock', 'medianReturn', 'totalRows'].forEach(id => {
+    document.getElementById(id).textContent = '—';
+  });
+  document.getElementById('bestReturn').textContent = 'Datos no disponibles';
+  document.getElementById('chartChips').innerHTML = '';
+  if (mainChartInstance) { mainChartInstance.destroy(); mainChartInstance = null; }
+  if (heroChartInstance) { heroChartInstance.destroy(); heroChartInstance = null; }
   // Texto fijo, sin datos externos: seguro como HTML.
-  tbody.innerHTML = '<tr><td colspan="8" class="error-row">' +
-    'No se pudieron cargar los datos del mercado. Inténtalo de nuevo más tarde.</td></tr>';
+  document.getElementById('stocksTableBody').innerHTML =
+    `<tr><td colspan="8" class="error-row">${CasaUI.MESSAGES.loadError}</td></tr>`;
 }
 
 async function init() {
@@ -248,9 +218,10 @@ async function init() {
 
     renderHeroChart(data);
     renderCards(data, summary);
+    renderChips(companies, 'IAM');
     renderMainChart(data, 'IAM');
     renderTable(companies);
-    initChips(data);
+    initChips(companies, data);
 
   } catch (err) {
     console.error('Error cargando datos:', err);
