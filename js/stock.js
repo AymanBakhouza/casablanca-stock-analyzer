@@ -410,7 +410,7 @@ function renderTable(rows, m) {
 
     tbody.innerHTML += `
       <tr>
-        <td class="num cell-muted">${row.date}</td>
+        <td class="num cell-muted">${fmtDate(row.date)}</td>
         <td class="num">${fmtNumber(row.open)}</td>
         <td class="num">${fmtNumber(row.high)}</td>
         <td class="num">${fmtNumber(row.low)}</td>

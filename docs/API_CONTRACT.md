@@ -187,7 +187,8 @@ in §2. It has no effect on GitHub Pages, which serves only static files.
 | CORS, no `Origin` | Requests without an `Origin` header get no CORS headers. Examples: curl, and a browser's same-origin `GET`/`HEAD` requests (browsers do send `Origin` on other same-origin methods such as `POST`). |
 | Invalid configuration | Wildcards, credentials, paths, query strings, fragments, non-http(s) schemes, IPv6 literals and malformed hosts or ports are rejected, as is an invalid `PORT`: the server does not start. |
 
-Variables and examples: README, *Variables de entorno*.
+Variables and examples: [`README.md`](../README.md), *Environment variables*
+([`README.es.md`](../README.es.md), *Variables de entorno*).
 
 ---
 

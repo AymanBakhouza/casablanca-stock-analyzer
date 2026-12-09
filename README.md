@@ -40,33 +40,28 @@ To see the current version, run it locally (see [Getting started](#getting-start
 
 ## Screenshots
 
-Screenshots will be added in the release phase. Until then, run the site locally.
+Captured locally from this version, with the simulated 2024 data. Desktop views are
+1440 × 900; the phone view is 390 × 844.
 
-<!-- SCREENSHOT market-desktop
-     file: docs/images/market-desktop.png (1440 × 900)
-     page: index.html, default state, top of the page
-     alt: Market page: median cards, 2024 return bars and price chart (simulated data)
--->
-<!-- SCREENSHOT stock-desktop
-     file: docs/images/stock-desktop.png (1440 × 900)
-     page: stock.html?ticker=IAM, price view with SMA 20 and a best-day tooltip
-     alt: Stock analysis for Maroc Telecom: KPI groups and price chart (simulated data)
--->
-<!-- SCREENSHOT compare-desktop
-     file: docs/images/compare-desktop.png (1440 × 900)
-     page: compare.html?tickers=ATW,BCP,CIH,IAM, return view
-     alt: Comparison of four companies: cumulative price return chart (simulated data)
--->
-<!-- SCREENSHOT watchlist-desktop
-     file: docs/images/watchlist-desktop.png (1440 × 900)
-     page: watchlist.html with two favourites
-     alt: Watchlist with two favourite companies (simulated data)
--->
-<!-- SCREENSHOT market-mobile
-     file: docs/images/market-mobile.png (390 × 844)
-     page: index.html at 390 px, cards and return bars
-     alt: Market page on a phone (simulated data)
--->
+**Market**
+
+![Market page: price chart and median summary cards (simulated data)](docs/images/market-desktop.png)
+
+**Stock analysis**
+
+![Stock analysis for Maroc Telecom: trend, moving averages and price chart with SMA 20 and the best-day tooltip (simulated data)](docs/images/stock-desktop.png)
+
+**Compare**
+
+![Comparison of four companies: cumulative price return chart (simulated data)](docs/images/compare-desktop.png)
+
+**Watchlist**
+
+![Watchlist with two favourite companies (simulated data)](docs/images/watchlist-desktop.png)
+
+**Market on a phone**
+
+![Market page on a phone: summary cards and 2024 return bars (simulated data)](docs/images/market-mobile.png)
 
 ## Features
 
@@ -403,7 +398,8 @@ casablanca-stock-analyzer/
 - **Price return only:** dividends, fees, taxes and liquidity are not taken into account.
 - **Statistical assumptions:** volatility assumes independent returns and the 252-day
   convention.
-- **External library:** the charts need the jsDelivr CDN.
+- **External resources:** the charts need the jsDelivr CDN, and the fonts come from Google
+  Fonts; without Google Fonts the pages fall back to the browser's default fonts.
 - **Live demo:** it serves the old version until Phase 5.5.
 - **Not investment advice:** the observations and comparisons describe simulated data only.
 

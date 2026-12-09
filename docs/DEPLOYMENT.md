@@ -52,8 +52,8 @@ break under the project URL `/<repo>/`), if `js/api.js`
 does not read the relative `data/api/v1/` path, or if a company lacks its prices or metrics.
 
 **Not published by Pages:** `backend/` (including `casabourse.db`), `data/stocks.csv`,
-`data/calendar/`, `scripts/`, `tests/`, `docs/`, `fetch_data.py`, `README.md`, the
-requirements files, `constraints.txt`, `pytest.ini`, `.gitignore` and `.github/`.
+`data/calendar/`, `scripts/`, `tests/`, `docs/`, `fetch_data.py`, `README.md`,
+`README.es.md`, the requirements files, `constraints.txt`, `pytest.ini`, `.gitignore` and `.github/`.
 
 **Not published is not the same as private.** The repository is public: every committed file,
 the database and the CSV included, can be read and downloaded on GitHub. The build only keeps

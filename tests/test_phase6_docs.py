@@ -5,13 +5,16 @@ that can be traced to their sources, and keep the project's wording rules:
 
 * Parity: the same headings in the same order, the same code blocks (comments and diagram
   labels aside), the same tables (shape and code values), the same links and the same
-  screenshot placeholders.
+  screenshots.
 * Facts read from their source: companies and sectors (companies.json), the period and the
   schema version (meta.json), the number of sessions (prices), the volatility and annualization
   rules (the served methodology), the published file count (build_site.py).
 * Honesty: the simulated-data notice comes first; the live demo is still the old version; no
-  invented URLs, images or badge; no forecast, real-time or ROI wording; no licence.
+  invented URLs or badge; no forecast, real-time or ROI wording; no licence.
 * docs/METHODOLOGY.md: the annualized-return display and the use of the medians are current.
+* Phase 6.8: the five screenshots in docs/images/ (real PNGs at their viewport size, at most
+  400 KB, alt text in each language) replace the placeholders; the cross-references in
+  docs/API_CONTRACT.md and docs/DEPLOYMENT.md name both READMEs.
 """
 from __future__ import annotations
 
@@ -28,6 +31,11 @@ READMES = [EN, ES]
 PAGES = ["index.html", "stock.html", "compare.html", "watchlist.html"]
 LIVE_DEMO = "https://aymanbakhouza.github.io/casablanca-stock-analyzer"
 REPOSITORY = "https://github.com/AymanBakhouza/casablanca-stock-analyzer.git"
+# Phase 6.8 screenshots: file name -> viewport size (width, height) in CSS pixels.
+SCREENSHOTS = {"market-desktop.png": (1440, 900), "stock-desktop.png": (1440, 900),
+               "compare-desktop.png": (1440, 900), "watchlist-desktop.png": (1440, 900),
+               "market-mobile.png": (390, 844)}
+MAX_SCREENSHOT_BYTES = 400 * 1024
 
 # Headings and reviewed phrases per language.
 LANG = {
@@ -187,10 +195,16 @@ def test_anchor_links_point_to_a_heading(rel):
             assert target[1:] in anchors, (rel, target)
 
 
-def test_same_screenshot_placeholders():
-    paths = lambda rel: re.findall(r"file: (docs/images/[\w-]+\.png)", read(rel))
-    assert paths(EN) == paths(ES)
-    assert len(paths(EN)) == 5
+def images(text: str) -> list[tuple[str, str]]:
+    """(alt, path) of every Markdown image."""
+    return re.findall(r"!\[([^\]]*)\]\(([^)\s]+)\)", text)
+
+
+def test_same_screenshots_in_both_languages():
+    en, es = images(read(EN)), images(read(ES))
+    assert [p for _, p in en] == [p for _, p in es] == [f"docs/images/{n}" for n in SCREENSHOTS]
+    for (alt_en, _), (alt_es, _) in zip(en, es):
+        assert alt_en != alt_es                                  # each language has its own alt
 
 
 # ── Honesty and presentation rules ─────────────────────────────────────────
@@ -215,14 +229,43 @@ def test_live_demo_url_is_the_existing_one(rel):
 
 
 @pytest.mark.parametrize("rel", READMES)
-def test_screenshots_are_comment_placeholders_only(rel):
+def test_screenshots_have_alt_text_and_no_placeholders_remain(rel):
     text = read(rel)
-    assert "![" not in text and "<img" not in text.lower()
-    shots = [c for c in comments(text) if "SCREENSHOT" in c]
-    assert len(shots) == 5
-    for c in shots:
-        assert "alt:" in c and "page:" in c
-    assert not (ROOT / "docs" / "images").exists()          # no image invented in this phase
+    assert "<img" not in text.lower() and not [c for c in comments(text) if "SCREENSHOT" in c]
+    marker = "(simulated data)" if rel == EN else "(datos simulados)"
+    for alt, path in images(text):
+        assert len(alt) > 20 and alt.endswith(marker), (rel, path)
+
+
+def png_size(path) -> tuple[int, int]:
+    """Width and height from the PNG header (no image library needed)."""
+    head = path.read_bytes()[:24]
+    assert head[:8] == b"\x89PNG\r\n\x1a\n" and head[12:16] == b"IHDR", path.name
+    return int.from_bytes(head[16:20], "big"), int.from_bytes(head[20:24], "big")
+
+
+def test_screenshot_files_are_real_pngs_at_their_viewport_size():
+    folder = ROOT / "docs" / "images"
+    assert sorted(p.name for p in folder.iterdir()) == sorted(SCREENSHOTS)  # no stray files
+    for name, size in SCREENSHOTS.items():
+        path = folder / name
+        assert png_size(path) == size, name
+        assert path.stat().st_size <= MAX_SCREENSHOT_BYTES, name
+
+
+def test_screenshots_are_not_published():
+    assert not [f for f in build_site.selected_files() if f.startswith("docs/")]
+
+
+def test_cross_references_name_both_readmes():
+    contract = flat(read("docs/API_CONTRACT.md"))
+    assert ("[`README.md`](../README.md), *Environment variables* "
+            "([`README.es.md`](../README.es.md), *Variables de entorno*)") in contract
+    for rel, heading in ((EN, "#### Environment variables"), (ES, "#### Variables de entorno")):
+        assert re.search(rf"^{heading}$", read(rel), re.M), rel
+    unpublished = flat(read("docs/DEPLOYMENT.md").split("**Not published by Pages:**")[1].split("\n\n")[0])
+    for rel in READMES:
+        assert f"`{rel}`" in unpublished and rel not in build_site.selected_files()
 
 
 @pytest.mark.parametrize("rel", READMES)

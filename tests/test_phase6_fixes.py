@@ -195,6 +195,19 @@ def test_volume_uses_spanish_grouping(run_js):
 
 
 @pytest.mark.js
+@pytest.mark.parametrize("ticker", ["ATW", "TQM"])
+def test_daily_table_dates_are_day_first(run_js, ticker):
+    """Phase 6.8 (m1): the daily table writes DD/MM/YYYY like every other date, never ISO."""
+    rows = load(f"prices/{ticker}.json")
+    rows = rows["rows"] if isinstance(rows, dict) else rows
+    got = stock(run_js, f"?ticker={ticker}")
+    dates = re.findall(r'<tr>\s*<td class="num cell-muted">([^<]+)</td>', got["table"])
+    expected = ["/".join(reversed(r["date"].split("-"))) for r in reversed(rows[-30:])]
+    assert dates == expected and dates[0] == "31/12/2024"
+    assert not re.search(r"\d{4}-\d{2}-\d{2}", got["table"])
+
+
+@pytest.mark.js
 def test_tooltips_and_axes_use_spanish_format(run_js):
     call = """(c => ({tick: c.config.options.scales.y.ticks.callback(12345),
       label: c.config.options.plugins.tooltip.callbacks.label({parsed: {y: 457.1}, dataset: {label: 'ATW'}})}))"""

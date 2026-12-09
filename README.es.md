@@ -41,33 +41,28 @@ Para ver la versión actual, ejecútala en local (ver [Puesta en marcha](#puesta
 
 ## Capturas de pantalla
 
-Las capturas se añadirán en la fase de publicación. Hasta entonces, ejecuta el sitio en local.
+Capturadas en local con esta versión y los datos simulados de 2024. Las vistas de escritorio
+miden 1440 × 900; la vista de móvil, 390 × 844.
 
-<!-- SCREENSHOT market-desktop
-     file: docs/images/market-desktop.png (1440 × 900)
-     page: index.html, estado inicial, parte superior de la página
-     alt: Página Mercado: tarjetas de medianas, barras de rentabilidad 2024 y gráfico de precios (datos simulados)
--->
-<!-- SCREENSHOT stock-desktop
-     file: docs/images/stock-desktop.png (1440 × 900)
-     page: stock.html?ticker=IAM, vista de precio con SMA 20 y el tooltip del mejor día
-     alt: Análisis de Maroc Telecom: grupos de indicadores y gráfico de precios (datos simulados)
--->
-<!-- SCREENSHOT compare-desktop
-     file: docs/images/compare-desktop.png (1440 × 900)
-     page: compare.html?tickers=ATW,BCP,CIH,IAM, vista de rentabilidad
-     alt: Comparación de cuatro empresas: gráfico de rentabilidad acumulada de precio (datos simulados)
--->
-<!-- SCREENSHOT watchlist-desktop
-     file: docs/images/watchlist-desktop.png (1440 × 900)
-     page: watchlist.html con dos favoritas
-     alt: Watchlist con dos empresas favoritas (datos simulados)
--->
-<!-- SCREENSHOT market-mobile
-     file: docs/images/market-mobile.png (390 × 844)
-     page: index.html a 390 px, tarjetas y barras de rentabilidad
-     alt: Página Mercado en un móvil (datos simulados)
--->
+**Mercado**
+
+![Página Mercado: gráfico de precios y tarjetas de medianas (datos simulados)](docs/images/market-desktop.png)
+
+**Análisis**
+
+![Análisis de Maroc Telecom: tendencia, medias móviles y gráfico de precios con la SMA 20 y el tooltip del mejor día (datos simulados)](docs/images/stock-desktop.png)
+
+**Comparar**
+
+![Comparación de cuatro empresas: gráfico de rentabilidad acumulada de precio (datos simulados)](docs/images/compare-desktop.png)
+
+**Watchlist**
+
+![Watchlist con dos empresas favoritas (datos simulados)](docs/images/watchlist-desktop.png)
+
+**Mercado en un móvil**
+
+![Página Mercado en un móvil: tarjetas de resumen y barras de rentabilidad 2024 (datos simulados)](docs/images/market-mobile.png)
 
 ## Funcionalidades
 
@@ -416,7 +411,8 @@ casablanca-stock-analyzer/
   liquidez.
 - **Supuestos estadísticos:** la volatilidad supone rendimientos independientes y la convención
   de 252 sesiones.
-- **Librería externa:** los gráficos necesitan el CDN de jsDelivr.
+- **Recursos externos:** los gráficos necesitan el CDN de jsDelivr, y las fuentes vienen de
+  Google Fonts; sin Google Fonts, las páginas usan las fuentes por defecto del navegador.
 - **Demo publicada:** sirve la versión antigua hasta la Fase 5.5.
 - **No es asesoramiento de inversión:** las observaciones y comparaciones describen solo datos
   simulados.
