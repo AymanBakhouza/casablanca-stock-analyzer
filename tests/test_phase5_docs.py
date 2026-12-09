@@ -23,7 +23,8 @@ import pytest
 import build_site
 from conftest import ROOT
 
-DOCS = ["README.md", "docs/API_CONTRACT.md", "docs/DATA_PIPELINE.md", "docs/DEPLOYMENT.md"]
+DOCS = ["README.md", "README.es.md", "docs/API_CONTRACT.md", "docs/DATA_PIPELINE.md",
+        "docs/DEPLOYMENT.md"]
 ENV_VARS = ["CASABOURSE_DB", "FLASK_DEBUG", "PORT", "CASABOURSE_CORS_ORIGINS"]
 
 
@@ -56,25 +57,66 @@ def quotes(text: str) -> list[str]:
 
 
 def section(text: str, heading: str) -> str:
-    start = text.index(heading)
+    """From a heading line (matched as a whole line) to the next heading of level 1 to 3."""
+    start = re.search(rf"^{re.escape(heading)}$", text, re.M).start()
     nxt = re.search(r"^#{1,3} ", text[start + len(heading):], re.M)
     return text[start:start + len(heading) + nxt.start()] if nxt else text[start:]
 
 
-# ── README ─────────────────────────────────────────────────────────────────
+# ── README (Phase 6.7: English README.md and Spanish README.es.md) ─────────
 
-def test_readme_says_the_live_demo_is_still_the_old_version():
-    readme = read("README.md")
-    (head,) = [q for q in quotes(readme) if "todavía es la versión antigua" in q]
-    assert readme.index("todavía es la versión antigua") < readme.index("## ✨ Características")
+# Per language: the headings each test reads and the reviewed phrases it requires. The Spanish
+# phrases are the ones approved in Phase 5; the English ones are their translations.
+README = {
+    "README.md": {
+        "features": "## Features",
+        "old_version": "still serves the old version",
+        "order": ("first switch the GitHub Pages source", "then merge into `main`"),
+        "requirements": "### Requirements",
+        "env": "#### Environment variables",
+        "debug_off": "off",
+        "host_sentence": "The host is always `{host}`.",
+        "flask": "### Local Flask API",
+        "flask_only": "Flask is for local development only",
+        "listens": "The server listens only on `{host}`",
+        "deploy": "## Deployment",
+        "not_private": ("does not mean *private*", "repository is public"),
+        "tree": "## Project structure",
+    },
+    "README.es.md": {
+        "features": "## Funcionalidades",
+        "old_version": "todavía es la versión antigua",
+        "order": ("primero cambiar el origen", "después fusionar en `main`"),
+        "requirements": "### Requisitos",
+        "env": "#### Variables de entorno",
+        "debug_off": "desactivado",
+        "host_sentence": "El host es siempre `{host}`.",
+        "flask": "### API Flask local",
+        "flask_only": "Flask es solo para desarrollo local",
+        "listens": "El servidor escucha solo en `{host}`",
+        "deploy": "## Despliegue",
+        "not_private": ("no significa *privado*", "repositorio es público"),
+        "tree": "## Estructura del proyecto",
+    },
+}
+READMES = list(README)
+
+
+@pytest.mark.parametrize("rel", READMES)
+def test_readme_says_the_live_demo_is_still_the_old_version(rel):
+    readme, w = read(rel), README[rel]
+    (head,) = [q for q in quotes(readme) if w["old_version"] in q]
+    assert readme.index(w["old_version"]) < readme.index(w["features"])
     assert "5.5" in head
     # release order: Pages source first, then the merge into main
-    assert head.index("primero cambiar el origen") < head.index("después fusionar en `main`")
+    first, then = w["order"]
+    assert head.index(first) < head.index(then)
 
 
-def test_readme_requirements_and_installation():
-    readme = read("README.md")
-    req = section(readme, "### Requisitos")
+@pytest.mark.parametrize("rel", READMES)
+def test_readme_requirements_and_installation(rel):
+    readme = read(rel)
+    req = section(readme, README[rel]["requirements"])
     (python,), (node,) = ci_values("python-version"), ci_values("node-version")
     assert f"| Python | **{python}** |" in req and f"| Node.js | **{node}** |" in req
     assert f"python{python} -m venv" in readme
@@ -82,36 +124,42 @@ def test_readme_requirements_and_installation():
     assert "CASABOURSE_REQUIRE_NODE=1" in readme and "python -m pytest" in readme
 
 
-def test_readme_documents_every_environment_variable_with_its_real_default():
-    env = section(read("README.md"), "#### Variables de entorno")
+@pytest.mark.parametrize("rel", READMES)
+def test_readme_documents_every_environment_variable_with_its_real_default(rel):
+    w = README[rel]
+    env = section(read(rel), w["env"])
     rows = {m.group(1): m.group(2) for m in re.finditer(r"^\| `(\w+)` \| ([^|]+) \|", env, re.M)}
     assert sorted(rows) == sorted(ENV_VARS)
     assert ",".join(app_constant("DEFAULT_CORS_ORIGINS")) in rows["CASABOURSE_CORS_ORIGINS"]
     assert str(app_constant("DEFAULT_PORT")) in rows["PORT"]
     assert "backend/casabourse.db" in rows["CASABOURSE_DB"]
-    assert "desactivado" in rows["FLASK_DEBUG"]
+    assert w["debug_off"] in rows["FLASK_DEBUG"]
     for value in app_constant("_TRUE"):
         assert f"`{value}`" in env
     port_row = re.search(r"^\| `PORT` \|.*$", env, re.M).group(0)
-    assert f"El host es siempre `{app_constant('HOST')}`." in port_row
+    assert w["host_sentence"].format(host=app_constant("HOST")) in port_row
 
 
-def test_readme_says_flask_is_local_development_only():
-    readme = read("README.md")
-    assert "Flask es solo para desarrollo local" in readme
-    notice = flat(section(readme, "### Backend local (Flask API)").split("#### Variables de entorno")[0])
-    assert f"El servidor escucha solo en `{app_constant('HOST')}`" in notice
+@pytest.mark.parametrize("rel", READMES)
+def test_readme_says_flask_is_local_development_only(rel):
+    readme, w = read(rel), README[rel]
+    assert w["flask_only"] in readme
+    notice = flat(section(readme, w["flask"]).split(w["env"])[0])
+    assert w["listens"].format(host=app_constant("HOST")) in notice
 
 
-def test_readme_distinguishes_unpublished_from_private():
-    deploy = section(read("README.md"), "### Despliegue en GitHub Pages")
-    assert "no significa *privado*" in deploy and "repositorio es público" in deploy
+@pytest.mark.parametrize("rel", READMES)
+def test_readme_distinguishes_unpublished_from_private(rel):
+    deploy = flat(section(read(rel), README[rel]["deploy"]))
+    for phrase in README[rel]["not_private"]:
+        assert phrase in deploy
     assert "docs/DEPLOYMENT.md" in deploy
-    assert "regénéralas" not in read("README.md")                     # typo fixed
+    assert "regénéralas" not in read(rel)                              # typo fixed
 
 
-def test_readme_tree_lists_the_phase5_files():
-    tree = section(read("README.md"), "## 📁 Estructura del Proyecto")
+@pytest.mark.parametrize("rel", READMES)
+def test_readme_tree_lists_the_phase5_files(rel):
+    tree = section(read(rel), README[rel]["tree"])
     for name in ("ci.yml", "build_site.py", "constraints.txt", "requirements.txt"):
         assert name in tree
 

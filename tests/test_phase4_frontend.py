@@ -482,9 +482,10 @@ def test_chips_and_view_buttons_expose_pressed_state():
 def test_docs_are_up_to_date():
     pipeline = read("docs/DATA_PIPELINE.md")
     assert "still fetch `data/stocks.csv`" not in pipeline
-    readme = read("README.md")
-    assert "CASABOURSE_API" in readme and "4.6.3" in readme and "localStorage" in readme
-    assert "js/common.js" in readme or "common.js" in readme
+    for rel in ("README.md", "README.es.md"):                     # Phase 6.7: both languages
+        readme = read(rel)
+        assert "CASABOURSE_API" in readme and "4.6.3" in readme and "localStorage" in readme, rel
+        assert "common.js" in readme, rel
 
 
 def test_compare_layout_on_small_screens():

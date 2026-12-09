@@ -60,12 +60,12 @@ def test_every_page_shows_synthetic_data_notice(page):
     assert "Datos simulados" in notice and "no son cotizaciones reales" in notice
 
 
-@pytest.mark.parametrize("name", PAGES + ["README.md"])
+@pytest.mark.parametrize("name", PAGES + ["README.md", "README.es.md"])
 def test_no_real_time_or_open_market_claims(name):
     assert not re.search(r"tiempo real|mercado abierto|real[- ]time", read(name), re.IGNORECASE)
 
 
-@pytest.mark.parametrize("name", PAGES + ["README.md"])
+@pytest.mark.parametrize("name", PAGES + ["README.md", "README.es.md"])
 def test_no_prediction_claims(name):
     """Approved decision 3: no prediction feature in the UI or README."""
     assert not re.search(r"predic", read(name), re.IGNORECASE)

@@ -29,7 +29,7 @@ only formats and displays the results; it contains no financial formulas.
 | **Cumulative price return** (headline) | R = (P_last − P_first) / P_first | First and last **valid** close of the period. Missing closes in between don't affect it; missing closes at the start or end shorten the period to the valid closes |
 | Cumulative price return series (`series.cumulative_price_return_pct`, Phase 4) | Rₜ = (Pₜ − P_first) / P_first for every date | The same figure measured at each date from a common starting point (the first valid close), so the compare page can show companies with different price levels on one % scale. Starts at 0, `null` where the close is missing, and the last value equals R. Not a new metric, and still a price return |
 | Period length | n = `elapsed_intervals`: session-to-session intervals from the first to the last valid close, **including missing sessions** (k sessions span k − 1 intervals); `period_years` = n / 252 | Not the count of valid returns (`daily_returns`), which a gap would reduce. Current data: 246 sessions, n = 245, `period_years` = 0.9722 |
-| Annualized return | (1 + R)^(252 / n) − 1, **only for a complete period with n ≥ 252** | Otherwise `null`, with the first matching reason: `data_gaps` (a session is missing inside the period), `calendar_not_covered` (completeness can't be checked), `period_under_one_year`. Periods under one year are not annualized, because scaling a partial year up exaggerates it. With the 2024 data (245 returns) it is `null` for every company, and the stock page hides its sub-line |
+| Annualized return | (1 + R)^(252 / n) − 1, **only for a complete period with n ≥ 252** | Otherwise `null`, with the first matching reason: `data_gaps` (a session is missing inside the period), `calendar_not_covered` (completeness can't be checked), `period_under_one_year`. Periods under one year are not annualized, because scaling a partial year up exaggerates it. With the 2024 data (245 returns) it is `null` for every company. The stock page then shows the reason instead of a figure («Periodo inferior a un año: no se anualiza») and the compare page shows a short reason in the table («No se anualiza (periodo < 1 año)») |
 
 **Price return vs total return.** No dividend data is available, so every return here is a
 **price return**. It is never labelled total return, total shareholder return (TSR),
@@ -129,10 +129,22 @@ exists.
 
 | Field | Definition |
 |---|---|
-| `median_price_return_pct` | **Median** («mediana») of the companies' cumulative price returns: the middle value once sorted; with an even count, the mean of the two middle values. It is shown on the homepage as «Rentabilidad mediana», and with the 2024 data it equals +0.90 % (LBV, 4th of 7) |
+| `median_price_return_pct` | **Median** («mediana») of the companies' cumulative price returns: the middle value once sorted; with an even count, the mean of the two middle values. With the 2024 data it equals +0.90 % (LBV, 4th of 7) |
 | `best_performer` | The company with the highest cumulative price return |
 | `median_volatility_annualized_pct` | Median of the companies' annualized volatility (schema 1.3). With the 2024 data it equals 19.25 % (BCP, 4th of 7) |
 | `median_max_drawdown_pct` | Median of the companies' max drawdown (schema 1.3). Drawdowns are negative, so the stock page compares **depths** \|D\|: a drawdown is deeper than the median when \|D\| > \|median\|. With the 2024 data it equals −13.76 % (MNG, 4th of 7) |
+
+**Where the medians are used.** Each of these pages reads them from `summary.json` (or Flask
+`/api/v1/summary`); the frontend never recomputes them.
+
+| Page | Use |
+|---|---|
+| Market (`index.html`, Phase 6.5) | Three cards: «Rentabilidad mediana», «Volatilidad mediana» and «Máx. drawdown mediano» |
+| Stock (`stock.html`, Phase 6.3) | Volatility and max drawdown placed relative to the median (below) |
+| Compare (`compare.html`, Phase 6.4) | A neutral «Mediana (7 empresas)» column in the metrics table, for price return, annualized volatility and max drawdown |
+
+The Market card «Mejor y peor rentabilidad» does not use `best_performer`: it lists every
+company tied for the highest and the lowest `price_return_pct`, from `companies.json`.
 
 **Stock page comparison (Phase 6.3).** The stock page places one company's volatility and max
 drawdown relative to these medians («por encima / por debajo de la mediana», «más profunda /
