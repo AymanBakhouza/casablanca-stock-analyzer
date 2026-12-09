@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Comparar — CasaBourse</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="css/style.css">
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.3/dist/chart.umd.min.js" integrity="sha384-15+MaZPOQzB6LgzespevqKOM2SRE6r5627BhWsFOtm0OQQS0adbw35Gsmt3mxPVE" crossorigin="anonymous"></script>
 </head>
@@ -30,7 +30,7 @@
   <main id="main">
     <section class="compare-section">
         <div class="container">
-            <h1>Comparar Empresas</h1>
+            <h1 class="page-title">Comparar Empresas</h1>
             <div class="page-notice" id="pageNotice" role="alert" hidden></div>
             <div class="compare-controls">
                 <label for="ticker1" class="visually-hidden">Primera empresa</label>
@@ -47,18 +47,20 @@
             <div class="chart-wrap" id="compareChartWrap">
                 <canvas id="compareChart" role="img" aria-label="Comparación de dos empresas en 2024">Gráfico comparativo. Los valores principales están en la tabla inferior.</canvas>
             </div>
-            <table class="compare-table">
-                <caption class="visually-hidden">Comparación de las dos empresas seleccionadas</caption>
-                <thead><tr><th scope="col">Métrica</th><th scope="col" id="h1">—</th><th scope="col" id="h2">—</th></tr></thead>
-                <tbody id="compareBody"><tr><td colspan="3" class="loading-row">Cargando datos...</td></tr></tbody>
-            </table>
+            <div class="table-wrap" role="region" aria-label="Tabla comparativa" tabindex="0">
+                <table class="compare-table">
+                    <caption class="visually-hidden">Comparación de las dos empresas seleccionadas</caption>
+                    <thead><tr><th scope="col">Métrica</th><th scope="col" id="h1">—</th><th scope="col" id="h2">—</th></tr></thead>
+                    <tbody id="compareBody"><tr><td colspan="3" class="loading-row">Cargando datos...</td></tr></tbody>
+                </table>
+            </div>
         </div>
     </section>
   </main>
 
   <footer class="footer">
     <div class="container">
-      <div class="nav-brand" style="justify-content:center; margin-bottom:12px;">
+      <div class="nav-brand">
         <span class="brand-icon">◈</span>
         <span class="brand-name">CASA<span class="brand-accent">BOURSE</span></span>
       </div>

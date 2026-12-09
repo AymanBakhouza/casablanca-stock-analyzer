@@ -1,110 +1,99 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   CasaBourse · Página de análisis (stock.html). Usa los tokens de css/style.css.
+   Verde y rojo solo para ganancia y pérdida; los colores de empresa solo en el
+   gráfico y su leyenda (se asignan desde js/stock.js).
+   ═══════════════════════════════════════════════════════════════════════════ */
 
 .stock-page {
-  padding: 48px 0 80px;
+  padding: var(--space-6) 0 var(--space-8);
 }
 
+/* ── Cabecera: volver y selector de empresa ── */
 .stock-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 40px;
+  margin-bottom: var(--space-5);
   flex-wrap: wrap;
-  gap: 16px;
+  gap: var(--space-4);
 }
 
 .back-btn {
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--fs-sm);
   color: var(--text-muted);
-  letter-spacing: 1px;
-  transition: color 0.2s;
+  letter-spacing: var(--tracking);
+  transition: color var(--dur) var(--ease);
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
 }
-.back-btn:hover { color: var(--green); }
+.back-btn:hover { color: var(--text); }
 
 .ticker-selector {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-3);
 }
+
 .ticker-selector label {
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--fs-xs);
   color: var(--text-dim);
-  letter-spacing: 1px;
+  letter-spacing: var(--tracking);
   text-transform: uppercase;
 }
-.ticker-selector select {
-  background: var(--bg-2);
-  border: 1px solid var(--border);
-  color: var(--text);
-  font-family: var(--font-body);
-  font-size: 14px;
-  padding: 9px 16px;
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-  transition: border-color 0.2s;
-}
-.ticker-selector select:focus { border-color: var(--green); }
 
+/* ── Panel de la empresa (neutro) ── */
 .company-hero {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 36px 40px;
+  padding: var(--space-5) var(--space-6);
   background: var(--bg-2);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  margin-bottom: 24px;
+  margin-bottom: var(--space-4);
   flex-wrap: wrap;
-  gap: 24px;
+  gap: var(--space-5);
 }
-.company-hero::before {
-  content: '';
-  position: absolute;
-  top: 0; left: 0; right: 0;
-  height: 2px;
-  background: var(--green);
-  border-radius: var(--radius) var(--radius) 0 0;
-}
-.company-hero { position: relative; overflow: hidden; }
 
 .company-info {
   display: flex;
   align-items: center;
-  gap: 20px;
+  gap: var(--space-4);
 }
 
 .company-badge {
-  width: 64px; height: 64px;
-  background: var(--green-dim);
-  border: 1px solid rgba(0,200,150,0.3);
-  border-radius: 12px;
+  width: 56px; height: 56px;
+  flex-shrink: 0;
+  background: var(--bg-3);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-family: var(--font-head);
-  font-size: 20px;
-  color: var(--green);
-  letter-spacing: 2px;
+  font-family: var(--font-mono);
+  font-size: var(--fs-md);
+  font-weight: 500;
+  color: var(--text);
 }
 
 .company-name {
-  font-family: var(--font-head);
-  font-size: 36px;
-  letter-spacing: 2px;
+  font-family: var(--font-display);
+  font-size: var(--fs-2xl);
+  font-weight: 400;
+  letter-spacing: var(--tracking-wide);
   color: var(--text);
-  line-height: 1;
-  margin-bottom: 6px;
+  line-height: var(--lh-tight);
+  margin-bottom: var(--space-1);
 }
 
 .company-sector {
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--fs-xs);
   color: var(--text-muted);
-  letter-spacing: 2px;
+  letter-spacing: var(--tracking-wide);
   text-transform: uppercase;
 }
 
@@ -113,40 +102,41 @@
   flex-wrap: wrap;
   justify-content: flex-end;
   align-items: baseline;
-  gap: 10px;
+  gap: var(--space-2) var(--space-3);
 }
 
 .price-value {
-  font-family: var(--font-head);
-  font-size: 52px;
+  font-family: var(--font-mono);
+  font-size: var(--fs-price);
+  font-weight: 500;
+  line-height: var(--lh-tight);
   color: var(--text);
-  letter-spacing: 1px;
 }
 
 .price-currency {
   font-family: var(--font-mono);
-  font-size: 16px;
+  font-size: var(--fs-md);
   color: var(--text-muted);
 }
 
 .price-change {
   font-family: var(--font-mono);
-  font-size: 16px;
+  font-size: var(--fs-base);
   font-weight: 500;
-  padding: 4px 12px;
-  border-radius: 6px;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-sm);
 }
 .price-change.roi-positive {
-  color: var(--green);
-  background: var(--green-dim);
+  color: var(--gain);
+  background: var(--gain-bg);
 }
 .price-change.roi-negative {
-  color: var(--red);
-  background: rgba(239,68,68,0.1);
+  color: var(--loss);
+  background: var(--loss-bg);
 }
 .price-change.roi-neutral {
-  color: var(--text-muted);
-  background: rgba(255,255,255,0.05);
+  color: var(--neutral);
+  background: var(--neutral-bg);
 }
 
 /* Fecha del cierre y de la variación mostrados: no son una cotización en vivo. */
@@ -154,83 +144,97 @@
   flex-basis: 100%;
   margin: 0;
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--fs-sm);
   color: var(--text-muted);
   text-align: right;
 }
 
+/* ── KPI ── */
 .kpi-grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 12px;
-  margin-bottom: 32px;
+  gap: var(--space-3);
+  margin-bottom: var(--space-6);
 }
 
 .kpi {
+  min-width: 0;
   background: var(--bg-2);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
-  padding: 20px 18px;
-  transition: border-color 0.2s;
+  padding: var(--space-4);
+  transition: border-color var(--dur) var(--ease);
 }
-.kpi:hover { border-color: rgba(255,255,255,0.12); }
+.kpi:hover { border-color: var(--border-strong); }
 
+/* Tarjeta destacada (rentabilidad): neutra; el color de la cifra depende de su signo. */
 .kpi--highlight {
-  border-color: rgba(0,200,150,0.2);
-  background: var(--green-dim);
+  background: var(--bg-3);
+  border-color: var(--border-strong);
 }
 
 .kpi-label {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: var(--fs-xs);
   color: var(--text-dim);
-  letter-spacing: 1px;
+  letter-spacing: var(--tracking);
   text-transform: uppercase;
-  margin-bottom: 10px;
+  margin-bottom: var(--space-2);
 }
 
+/* Sin color propio: hereda --text, y una clase de signo (roi-*, trend-*) siempre gana. */
 .kpi-value {
-  font-family: var(--font-head);
-  font-size: 26px;
-  color: var(--text);
-  letter-spacing: 1px;
+  font-family: var(--font-mono);
+  font-size: var(--fs-figure);
+  font-weight: 500;
+  line-height: var(--lh-tight);
+  white-space: nowrap;
 }
-.kpi--highlight .kpi-value { color: var(--green); }
 
 .kpi-sub {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: var(--fs-xs);
   color: var(--text-dim);
-  margin-top: 6px;
+  margin-top: var(--space-2);
 }
-.trend-alcista { color: var(--green); }
-.trend-bajista { color: var(--red); }
 
+.trend-alcista { color: var(--gain); }
+.trend-bajista { color: var(--loss); }
+
+/* ── Gráfico: el panel ya da fondo y borde ── */
 .chart-block {
   background: var(--bg-2);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  padding: 32px;
-  margin-bottom: 32px;
+  padding: var(--space-5);
+  margin-bottom: var(--space-6);
+}
+.chart-block .chart-wrap {
+  background: none;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
 }
 
 .chart-block-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 24px;
+  margin-bottom: var(--space-4);
   flex-wrap: wrap;
-  gap: 12px;
+  gap: var(--space-3);
 }
 
 .ma-legend {
   display: flex;
   align-items: center;
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--fs-xs);
   color: var(--text-muted);
 }
+.legend-item { display: inline-flex; align-items: center; gap: var(--space-2); }
 
 .legend-dot {
   width: 10px; height: 10px;
@@ -238,26 +242,30 @@
   display: inline-block;
 }
 
-.table-block { margin-bottom: 32px; }
+/* ── Tabla diaria ── */
+.table-block { margin-bottom: var(--space-6); }
 
 .table-block-header {
   display: flex;
   justify-content: space-between;
-  align-items: center;
-  margin-bottom: 16px;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--space-2);
 }
 
 .table-count {
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--fs-xs);
   color: var(--text-dim);
-  letter-spacing: 1px;
+  letter-spacing: var(--tracking);
 }
 
-.variation-positive { color: var(--green); font-family: var(--font-mono); font-size: 13px; }
-.variation-negative { color: var(--red);   font-family: var(--font-mono); font-size: 13px; }
-.variation-neutral  { color: var(--text-muted); font-family: var(--font-mono); font-size: 13px; }
+/* Variación diaria: solo aquí se usan --gain y --loss en esta tabla. */
+.variation-positive { color: var(--gain); font-family: var(--font-mono); font-size: var(--fs-md-sm); }
+.variation-negative { color: var(--loss); font-family: var(--font-mono); font-size: var(--fs-md-sm); }
+.variation-neutral  { color: var(--neutral); font-family: var(--font-mono); font-size: var(--fs-md-sm); }
 
+/* ── Responsive ── */
 @media (max-width: 900px) {
   .kpi-grid { grid-template-columns: repeat(3, 1fr); }
   .company-hero { flex-direction: column; align-items: flex-start; }
@@ -266,11 +274,12 @@
 }
 
 @media (max-width: 600px) {
-  .kpi-grid { grid-template-columns: repeat(2, 1fr); }
-  .stock-page { padding: 32px 0 56px; }
+  .kpi-grid { grid-template-columns: repeat(2, 1fr); gap: var(--space-2); }
+  .kpi { padding: var(--space-3); }
+  .stock-page { padding: var(--space-5) 0 var(--space-7); }
   .ticker-selector { width: 100%; }
   .ticker-selector select { flex: 1; min-width: 0; }
-  .company-name { font-size: 28px; }
-  .price-value { font-size: 40px; }
-  .company-price { flex-wrap: wrap; }
+  .company-hero { padding: var(--space-4); }
+  .company-name { font-size: var(--fs-xl); }
+  .chart-block { padding: var(--space-3); }
 }

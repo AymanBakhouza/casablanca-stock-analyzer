@@ -20,14 +20,9 @@ const UNAVAILABLE_LABELS = {
 
 const { fmtPct, fmtMAD, fmtNumber, fmtInt, fmtDate, signClass } = CasaUI;
 
-const SMA_COLOR = '#f59e0b';  // media móvil 20 días: mismo color en la línea y en la leyenda
-
-// Color de texto según el signo (Phase 6.1): 0 y ausencia son neutros, como en el resto de páginas.
-const SIGN_COLORS = {
-  'roi-positive': 'var(--green)',
-  'roi-negative': 'var(--red)',
-  'roi-neutral': 'var(--text-muted)',
-};
+// Media móvil 20 días: color neutro del tema (D2), el mismo en la línea y en la leyenda;
+// nunca coincide con un color de empresa.
+const SMA_COLOR = CasaUI.CHART_THEME.sma;
 
 async function loadStock(ticker) {
   const [prices, metrics] = await Promise.all([CasaAPI.getPrices(ticker), CasaAPI.getMetrics(ticker)]);
@@ -120,7 +115,7 @@ function renderKPIs(m) {
 
   const roiEl = setText('kpiROI', fmtPct(m.price_return_pct),
                         'Rentabilidad acumulada de precio (sin dividendos)');
-  roiEl.style.color = SIGN_COLORS[signClass(m.price_return_pct)];
+  roiEl.className = 'kpi-value ' + signClass(m.price_return_pct);  // 0 y ausencia: neutro
 
   // Rentabilidad anualizada: solo se muestra cuando existe (periodo >= 252 rentabilidades).
   const annEl = setText('kpiAnnualized',
@@ -129,7 +124,7 @@ function renderKPIs(m) {
 
   const ddEl = setText('kpiDrawdown', fmtPct(m.max_drawdown_pct, 2, false),
                        unavailableTitle(m, 'max_drawdown_pct'));
-  if (m.max_drawdown_pct !== null && m.max_drawdown_pct < 0) ddEl.style.color = 'var(--red)';
+  ddEl.className = 'kpi-value' + (m.max_drawdown_pct !== null && m.max_drawdown_pct < 0 ? ' roi-negative' : '');
   setText('kpiDrawdownDates', m.max_drawdown_peak_date
     ? `${m.max_drawdown_peak_date} → ${m.max_drawdown_trough_date}` : '');
 
@@ -168,12 +163,12 @@ function renderTable(rows, m) {
 
     tbody.innerHTML += `
       <tr>
-        <td style="font-family:var(--font-mono); color:var(--text-muted)">${row.date}</td>
-        <td style="font-family:var(--font-mono)">${fmtNumber(row.open)}</td>
-        <td style="font-family:var(--font-mono); color:var(--green)">${fmtNumber(row.high)}</td>
-        <td style="font-family:var(--font-mono); color:var(--red)">${fmtNumber(row.low)}</td>
-        <td style="font-family:var(--font-mono); font-weight:500">${fmtNumber(row.close)}</td>
-        <td style="font-family:var(--font-mono); color:var(--text-muted)">${fmtInt(row.volume)}</td>
+        <td class="num cell-muted">${row.date}</td>
+        <td class="num">${fmtNumber(row.open)}</td>
+        <td class="num">${fmtNumber(row.high)}</td>
+        <td class="num">${fmtNumber(row.low)}</td>
+        <td class="num cell-strong">${fmtNumber(row.close)}</td>
+        <td class="num cell-muted">${fmtInt(row.volume)}</td>
         <td class="${varClass}">${fmtPct(varPct)}</td>
       </tr>
     `;
@@ -203,11 +198,6 @@ async function updatePage(companies, ticker) {
   renderKPIs(stock.metrics);
   renderChart(stock.rows, stock.metrics, ticker);
   renderTable(stock.rows, stock.metrics);
-
-  const color = CasaUI.colorFor(ticker);
-  document.getElementById('companyBadge').style.color       = color;
-  document.getElementById('companyBadge').style.borderColor = color + '50';
-  document.getElementById('companyBadge').style.background  = color + '15';
 }
 
 // ── Avisos y estados de error ──
@@ -222,6 +212,7 @@ function renderEmptyState(tableMessage) {
   ['companyBadge', 'companyName', 'companySector', 'currentPrice', 'priceChange']
     .concat(KPI_IDS)
     .forEach(id => { document.getElementById(id).textContent = '—'; });
+  KPI_IDS.forEach(id => { document.getElementById(id).className = 'kpi-value'; });  // sin color de signo
   KPI_SUB_IDS.concat(['priceCaption']).forEach(id => { document.getElementById(id).textContent = ''; });
   document.getElementById('kpiAnnualized').hidden = true;
   if (chartInstance) { chartInstance.destroy(); chartInstance = null; }

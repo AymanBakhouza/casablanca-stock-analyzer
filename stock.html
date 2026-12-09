@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>Análisis — CasaBourse</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.3/dist/chart.umd.min.js" integrity="sha384-15+MaZPOQzB6LgzespevqKOM2SRE6r5627BhWsFOtm0OQQS0adbw35Gsmt3mxPVE" crossorigin="anonymous"></script>
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/stock.css">
@@ -107,11 +107,11 @@
         <div class="chart-block-header">
           <h2 class="section-title">Evolución del precio</h2>
           <div class="ma-legend">
-            <span class="legend-dot" id="legendPrice"></span> Precio cierre
-            <span class="legend-dot" id="legendSma" style="margin-left:16px"></span> Media móvil 20 días
+            <span class="legend-item"><span class="legend-dot" id="legendPrice"></span> Precio cierre</span>
+            <span class="legend-item"><span class="legend-dot" id="legendSma"></span> Media móvil 20 días</span>
           </div>
         </div>
-        <div class="chart-wrap" style="height:400px">
+        <div class="chart-wrap chart-wrap--tall">
           <canvas id="stockChart" role="img" aria-label="Precio de cierre diario y media móvil de 20 días (MAD)">Gráfico del precio de cierre diario y su media móvil de 20 días. Los últimos 30 días están en la tabla «Datos diarios».</canvas>
         </div>
       </div>
@@ -126,12 +126,12 @@
             <thead>
               <tr>
                 <th>Fecha</th>
-                <th>Apertura</th>
-                <th>Máximo</th>
-                <th>Mínimo</th>
-                <th>Cierre</th>
-                <th>Volumen</th>
-                <th>Variación</th>
+                <th class="num">Apertura</th>
+                <th class="num">Máximo</th>
+                <th class="num">Mínimo</th>
+                <th class="num">Cierre</th>
+                <th class="num">Volumen</th>
+                <th class="num">Variación</th>
               </tr>
             </thead>
             <tbody id="dailyTableBody">
@@ -146,7 +146,7 @@
 
   <footer class="footer">
     <div class="container">
-      <div class="nav-brand" style="justify-content:center; margin-bottom:12px;">
+      <div class="nav-brand">
         <span class="brand-icon">◈</span>
         <span class="brand-name">CASA<span class="brand-accent">BOURSE</span></span>
       </div>

@@ -5,16 +5,19 @@
 // js/api.js. Se carga después de js/api.js y antes del script de cada página.
 
 const CasaUI = (() => {
+  // Colores de empresa (Phase 6.2, D1): solo para las líneas de los gráficos y su leyenda.
+  // Ninguno coincide con el verde de ganancia ni con el rojo de pérdida (css/style.css):
+  // IAM y LBV se cambiaron por ese motivo. Contraste ≥ 3:1 sobre el fondo (tests).
   const TICKER_COLORS = {
-    IAM: '#00c896',
+    IAM: '#ec4899',
     ATW: '#3b82f6',
     BCP: '#f59e0b',
     CIH: '#a855f7',
-    LBV: '#ef4444',
+    LBV: '#d4a373',
     MNG: '#06b6d4',
     TQM: '#f97316',
   };
-  const DEFAULT_COLOR = '#00c896';
+  const DEFAULT_COLOR = '#94a3b8';  // empresa sin color asignado: neutro
 
   const MESSAGES = {
     loading: 'Cargando datos...',
@@ -107,8 +110,10 @@ const CasaUI = (() => {
     tickStrong: '#8b9cab', // --text-muted (contraste AA)
     gridX: 'rgba(255,255,255,0.03)',
     gridY: 'rgba(255,255,255,0.04)',
-    tooltipBg: '#0d1318',
-    tooltipBorder: '#1a2530',
+    tooltipBg: '#0d1318',  // --bg-2
+    tooltipBorder: 'rgba(255,255,255,0.14)',  // --border-strong
+    sma: '#c9d4df',        // media móvil (D2): neutra y discontinua, nunca un color de empresa
+    heroLine: '#8b9cab',   // gráfico decorativo de la portada: neutro (D1)
   };
 
   function tooltip(labelCallback, extra = {}) {

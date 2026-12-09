@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>Mercado — CasaBourse</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.3/dist/chart.umd.min.js" integrity="sha384-15+MaZPOQzB6LgzespevqKOM2SRE6r5627BhWsFOtm0OQQS0adbw35Gsmt3mxPVE" crossorigin="anonymous"></script>
   <link rel="stylesheet" href="css/style.css">
 </head>
@@ -44,11 +44,14 @@
       </div>
     </div>
     <div class="hero-chart-preview">
-      <canvas id="heroMiniChart" role="img" aria-label="Evolución del precio de cierre en 2024">Gráfico del precio de cierre en 2024.</canvas>
+      <p class="hero-chart-caption" id="heroChartCaption">Precio de cierre 2024</p>
+      <div class="hero-chart-canvas">
+        <canvas id="heroMiniChart" role="img" aria-label="Evolución del precio de cierre en 2024">Gráfico del precio de cierre en 2024.</canvas>
+      </div>
     </div>
   </section>
 
-  <section class="market-summary" id="mercado">
+  <section class="market-summary page-section" id="mercado">
     <div class="container">
       <div class="section-header">
         <h2 class="section-title">Resumen del Mercado</h2>
@@ -56,35 +59,31 @@
       </div>
       <div class="page-notice" id="pageNotice" role="alert" hidden></div>
       <div class="cards-grid">
-        <div class="card card--green">
-          <div class="card-icon">🏢</div>
-          <div class="card-value" id="companyCount">—</div>
+        <div class="card">
           <div class="card-label">Empresas cotizadas</div>
+          <div class="card-value" id="companyCount">—</div>
           <div class="card-sub">Analizadas en este proyecto</div>
         </div>
-        <div class="card card--blue">
-          <div class="card-icon">📈</div>
-          <div class="card-value" id="bestStock">—</div>
+        <div class="card">
           <div class="card-label">Mejor rendimiento</div>
+          <div class="card-value" id="bestStock">—</div>
           <div class="card-sub" id="bestReturn">Rentabilidad (precio) 2024</div>
         </div>
-        <div class="card card--amber">
-          <div class="card-icon">⚡</div>
-          <div class="card-value" id="medianReturn">—</div>
+        <div class="card">
           <div class="card-label">Rentabilidad mediana</div>
+          <div class="card-value" id="medianReturn">—</div>
           <div class="card-sub">Mediana de la rentabilidad (precio) 2024</div>
         </div>
-        <div class="card card--purple">
-          <div class="card-icon">📊</div>
-          <div class="card-value" id="totalRows">—</div>
+        <div class="card">
           <div class="card-label">Registros totales</div>
+          <div class="card-value" id="totalRows">—</div>
           <div class="card-sub">Días × Empresas 2024</div>
         </div>
       </div>
     </div>
   </section>
 
-  <section class="chart-section">
+  <section class="chart-section page-section">
     <div class="container">
       <div class="chart-header">
         <h2 class="section-title">Evolución de Precios 2024</h2>
@@ -96,20 +95,20 @@
     </div>
   </section>
 
-  <section class="stocks-section">
+  <section class="stocks-section page-section">
     <div class="container">
       <h2 class="section-title">Todas las Empresas</h2>
       <div class="table-wrap" role="region" aria-label="Tabla de empresas" tabindex="0">
         <table class="stocks-table">
           <thead>
             <tr>
-              <th>#</th>
+              <th class="num">#</th>
               <th>Empresa</th>
               <th>Ticker</th>
               <th>Sector</th>
-              <th>Precio Inicial</th>
-              <th>Precio Final</th>
-              <th>Rentabilidad (precio) 2024</th>
+              <th class="num">Precio Inicial</th>
+              <th class="num">Precio Final</th>
+              <th class="num">Rentabilidad (precio) 2024</th>
               <th>Acción</th>
             </tr>
           </thead>
@@ -125,7 +124,7 @@
 
   <footer class="footer">
     <div class="container">
-      <div class="nav-brand" style="justify-content:center; margin-bottom:12px;">
+      <div class="nav-brand">
         <span class="brand-icon">◈</span>
         <span class="brand-name">CASA<span class="brand-accent">BOURSE</span></span>
       </div>

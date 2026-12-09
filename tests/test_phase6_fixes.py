@@ -55,7 +55,7 @@ STOCK_STATE = """({
   text: Object.fromEntries(['currentPrice', 'priceChange', 'priceCaption', 'kpiROI']
                            .map(id => [id, __elements[id].textContent])),
   changeClass: __elements.priceChange.className,
-  roiColor: __elements.kpiROI.style.color ?? null,
+  roiClass: __elements.kpiROI.className,
   table: __elements.dailyTableBody.innerHTML,
   select: __elements.tickerSelect.value,
   legendPrice: __elements.legendPrice.style.background ?? null,
@@ -71,6 +71,7 @@ HOME_STATE = """({
   table: __elements.stocksTableBody.innerHTML,
   chips: __elements.chartChips.innerHTML,
   heroLabel: __elements.heroMiniChart.getAttribute('aria-label'),
+  heroCaption: __elements.heroChartCaption.textContent,
   charts: __charts.map(c => ({canvas: c.canvasId ?? null,
     datasets: c.config.data.datasets.map(d => ({label: d.label ?? null, color: d.borderColor,
                                                  tension: d.tension, n: d.data.length}))})),
@@ -134,7 +135,9 @@ def test_legend_matches_lines(run_js, ticker):
     got = stock(run_js, f"?ticker={ticker}")
     price, sma = got["datasets"]
     assert got["legendPrice"] == price["color"] == TICKER_COLORS[ticker]
-    assert got["legendSma"] == sma["color"] == "#f59e0b"
+    # Phase 6.2 (D2): the moving average uses the neutral CHART_THEME.sma, never a company colour.
+    assert got["legendSma"] == sma["color"] == re.search(r"sma: '(#[0-9a-f]{6})'", source("common.js")).group(1)
+    assert sma["color"] not in TICKER_COLORS.values()
     assert "#00c896" not in (ROOT / "stock.html").read_text()
 
 
@@ -186,7 +189,7 @@ def test_volume_uses_spanish_grouping(run_js):
     last = rows[-1]
     assert last["date"] == "2024-12-31" and last["volume"] == 230270
     got = stock(run_js, "?ticker=ATW")
-    assert '<td style="font-family:var(--font-mono); color:var(--text-muted)">230.270</td>' in got["table"]
+    assert '<td class="num cell-muted">230.270</td>' in got["table"]  # Phase 6.2: classes, no inline style
 
 
 @pytest.mark.js
@@ -278,10 +281,15 @@ def test_default_ticker(run_js):
 
 @pytest.mark.js
 def test_hero_colour_matches_company(run_js):
+    # Phase 6.2 (D1): company colours only on chart lines with a legend; the hero chart is neutral
+    # and its caption names the company and the period.
     got = home(run_js)
     hero, main = got["charts"]
-    assert hero["datasets"][0]["color"] == main["datasets"][0]["color"] == TICKER_COLORS["IAM"]
+    assert main["datasets"][0]["color"] == TICKER_COLORS["IAM"]
+    assert hero["datasets"][0]["color"] == re.search(r"heroLine: '(#[0-9a-f]{6})'", source("common.js")).group(1)
+    assert hero["datasets"][0]["color"] not in TICKER_COLORS.values()
     assert got["heroLabel"] == "Evolución del precio de cierre de IAM en 2024"
+    assert got["heroCaption"] == "IAM · Maroc Telecom · 02/01/2024 – 31/12/2024"
 
 
 @pytest.mark.js
@@ -291,8 +299,10 @@ def test_market_page_without_iam(run_js):
     assert got["errors"] == [] and got["notice"] == ""  # no load-error or "not found" notice
     hero, main = got["charts"]
     assert main["datasets"][0]["label"] == first and hero["datasets"][0]["n"] == main["datasets"][0]["n"] > 0
-    assert hero["datasets"][0]["color"] == main["datasets"][0]["color"] == TICKER_COLORS[first]
+    assert main["datasets"][0]["color"] == TICKER_COLORS[first]
+    assert hero["datasets"][0]["color"] not in TICKER_COLORS.values()  # Phase 6.2: neutral hero
     assert got["heroLabel"] == f"Evolución del precio de cierre de {first} en 2024"
+    assert got["heroCaption"].startswith(f"{first} · ")
     assert f'data-ticker="{first}" aria-pressed="true"' in got["chips"]
     assert "IAM" not in got["table"]
 
@@ -324,8 +334,9 @@ def test_market_table_zero_and_missing_returns_are_neutral(run_js):
 
 
 @pytest.mark.js
-@pytest.mark.parametrize("value,color", [(12.5, "var(--green)"), (-3.2, "var(--red)"),
-                                         (0, "var(--text-muted)"), (None, "var(--text-muted)")])
-def test_stock_roi_kpi_colour(run_js, value, color):
+@pytest.mark.parametrize("value,cls", [(12.5, "roi-positive"), (-3.2, "roi-negative"),
+                                       (0, "roi-neutral"), (None, "roi-neutral")])
+def test_stock_roi_kpi_colour(run_js, value, cls):
+    # Phase 6.2: the colour comes from the shared sign class (CSS tokens), not an inline style.
     got = stock(run_js, patch=patch_api("getMetrics", f"m => Object.assign(m, {{price_return_pct: {json.dumps(value)}}})"))
-    assert got["roiColor"] == color and got["text"]["kpiROI"] == es_pct(value)
+    assert got["roiClass"] == f"kpi-value {cls}" and got["text"]["kpiROI"] == es_pct(value)

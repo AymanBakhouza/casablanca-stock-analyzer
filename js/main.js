@@ -87,7 +87,7 @@ function renderMainChart(data, ticker) {
     options: CasaUI.chartOptions({
       plugins: {
         legend: { display: false },
-        tooltip: CasaUI.tooltip(ctx => `  ${fmtMAD(ctx.parsed.y)}`, { bodyColor: color }),
+        tooltip: CasaUI.tooltip(ctx => `  ${fmtMAD(ctx.parsed.y)}`),
       },
       scales: CasaUI.axes(v => fmtNumber(v, 0) + ' MAD'),
     })
@@ -95,12 +95,13 @@ function renderMainChart(data, ticker) {
   CasaUI.describeChart('mainChart', `Precio de cierre diario de ${ticker} en 2024 (MAD)`);
 }
 
-// Gráfico decorativo de la portada: la empresa por defecto, con su color de empresa.
-function renderHeroChart(data, ticker) {
+// Gráfico decorativo de la portada: la empresa por defecto, en color neutro (D1: la portada
+// no lleva colores de empresa). Un texto indica qué empresa y qué periodo se muestran.
+function renderHeroChart(data, ticker, company, meta) {
   const rows   = data[ticker];
   const labels = rows.map(r => r.fecha.slice(5));
   const values = rows.map(r => r.cierre);
-  const color  = CasaUI.colorFor(ticker);
+  const color  = CasaUI.CHART_THEME.heroLine;
 
   const ctx = document.getElementById('heroMiniChart').getContext('2d');
 
@@ -134,6 +135,10 @@ function renderHeroChart(data, ticker) {
     }
   });
   CasaUI.describeChart('heroMiniChart', `Evolución del precio de cierre de ${ticker} en 2024`);
+  const range = meta.date_range;
+  document.getElementById('heroChartCaption').textContent =
+    `${ticker} · ${company ? company.name : ticker} · ` +
+    `${CasaUI.fmtDate(range.start)} – ${CasaUI.fmtDate(range.end)}`;
 }
 
 function renderTable(companies) {
@@ -146,12 +151,12 @@ function renderTable(companies) {
 
     tbody.innerHTML += `
       <tr>
-        <td style="color: var(--text-dim); font-family: var(--font-mono)">${i + 1}</td>
+        <td class="num cell-dim">${i + 1}</td>
         <td><strong>${escapeHTML(c.name)}</strong></td>
         <td><span class="ticker-badge">${escapeHTML(c.ticker)}</span></td>
         <td><span class="sector-tag">${escapeHTML(c.sector || '—')}</span></td>
-        <td style="font-family:var(--font-mono)">${fmtMAD(c.first_close)}</td>
-        <td style="font-family:var(--font-mono)">${fmtMAD(c.last_close)}</td>
+        <td class="num">${fmtMAD(c.first_close)}</td>
+        <td class="num">${fmtMAD(c.last_close)}</td>
         <td class="${roiClass}">${fmtPct(roi)}</td>
         <td><a href="stock.html?ticker=${encodeURIComponent(c.ticker)}" class="btn-detail">Ver →</a></td>
       </tr>
@@ -167,12 +172,15 @@ function renderCards(data, summary, meta) {
 
   const best = summary.best_performer;
   document.getElementById('bestStock').textContent  = best.ticker;
-  document.getElementById('bestReturn').textContent = `${fmtPct(best.price_return_pct, 1)} rentabilidad (precio) 2024`;
+  const bestEl = document.getElementById('bestReturn');
+  bestEl.textContent = `${fmtPct(best.price_return_pct, 1)} rentabilidad (precio) 2024`;
+  bestEl.className   = 'card-sub ' + CasaUI.signClass(best.price_return_pct);  // color según el signo
 
   // Rentabilidad mediana de las empresas (definición en docs/METHODOLOGY.md)
   const median   = summary.median_price_return_pct;
   const medianEl = document.getElementById('medianReturn');
   medianEl.title = summary.definition;
+  medianEl.className = 'card-value ' + CasaUI.signClass(median);  // color según el signo, 0 neutro
   animateCount(medianEl, median, v => fmtPct(v));
 
   animateCount(document.getElementById('companyCount'), summary.company_count);
@@ -224,7 +232,7 @@ async function init() {
     const data = groupByTicker(rows);
     const initial = CasaUI.defaultTicker(companies);  // IAM si existe; si no, la primera empresa
 
-    renderHeroChart(data, initial);
+    renderHeroChart(data, initial, companies.find(c => c.ticker === initial), meta);
     renderCards(data, summary, meta);
     renderChips(companies, initial);
     renderMainChart(data, initial);
