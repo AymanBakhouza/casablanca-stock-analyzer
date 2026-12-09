@@ -3,6 +3,7 @@
 | Part | Status | Enforced by |
 |---|---|---|
 | §1 Contract **v1.2** (`/api/v1`, `data/api/v1/*.json`) | **Implemented**: meta, companies, prices, errors (Phase 1); metrics and summary (Phase 3, schema 1.1); cumulative price return series (Phase 4, schema 1.2) | `tests/test_phase1_api_v1.py`, `tests/test_phase3_financial.py`, `tests/test_phase4_contract.py` |
+| §1 Static delivery and *Flask configuration* (Phase 5; the configuration also applies to §2) | **Implemented**: static files published to GitHub Pages only by CI, after its checks; Flask debug off by default, CORS restricted to `/api/*` and an exact origin list | `tests/test_phase5_config.py`, `tests/test_phase5_ci.py`, `tests/test_phase5_pages.py` |
 | §2 **Legacy** endpoints (`/api/stocks`, `/api/stock/<t>`, `/api/analysis/<t>`) | **Deprecated**, response shapes kept for backward compatibility. Phase 3 corrected the value of `volatility_pct` | `tests/test_api_current.py` + snapshots in `tests/snapshots/api_current/` |
 | §3 Remaining future items | Not implemented | strict xfail in `tests/test_api_contract_future.py` |
 
@@ -22,6 +23,11 @@ legacy endpoints preserved and documented, not removed; no prediction or forecas
   (`backend/repository.py`, Phase 2). `scripts/export_static_api.py` writes the
   static files; a test asserts Flask and static output are equal for every document.
   Data flow and schema: [`DATA_PIPELINE.md`](DATA_PIPELINE.md).
+- **The static transport is the production one** (Phase 5). The CI workflow publishes
+  `data/api/v1/` to GitHub Pages together with the frontend, only for `main` and only after the
+  tests and data checks pass (CI fails if the snapshots are stale). See
+  [`DEPLOYMENT.md`](DEPLOYMENT.md).
+- **Flask is a local development server** for the same contract; it is never deployed.
 - **Source-agnostic English snake_case fields**, so a licensed data source can later be mapped
   onto the same contract without frontend changes.
 - **Provenance is explicit.** `meta.data_source.type` is `"synthetic"` while data is simulated,
@@ -159,6 +165,22 @@ returns `404 TICKER_NOT_FOUND`. Percent fields end in `_pct`. Definitions are in
 `median_price_return_pct` is the median of the companies' cumulative price returns (with an
 even count, the mean of the two middle values).
 
+### Flask configuration (Phase 5, local development only)
+
+Applies to the whole local Flask server: the v1 endpoints above **and** the legacy endpoints
+in §2. It has no effect on GitHub Pages, which serves only static files.
+
+| Setting | Behaviour |
+|---|---|
+| Host | Always `127.0.0.1`; port from `PORT` (default 5000, 1–65535). |
+| Debug | Off unless `FLASK_DEBUG` is `1`, `true`, `yes` or `on`. |
+| CORS | Applies only to `/api/*` (v1 and legacy). Allowed origins come from `CASABOURSE_CORS_ORIGINS` (comma-separated exact origins; default `http://localhost:8000` and `http://127.0.0.1:8000`). |
+| CORS, other origins | A request from an origin not in the list gets no `Access-Control-Allow-Origin` header, so the browser blocks the response. |
+| CORS, no `Origin` | Requests without an `Origin` header get no CORS headers. Examples: curl, and a browser's same-origin `GET`/`HEAD` requests (browsers do send `Origin` on other same-origin methods such as `POST`). |
+| Invalid configuration | Wildcards, credentials, paths, query strings, fragments, non-http(s) schemes, IPv6 literals and malformed hosts or ports are rejected, as is an invalid `PORT`: the server does not start. |
+
+Variables and examples: README, *Variables de entorno*.
+
 ---
 
 ## 2. Legacy endpoints (deprecated, kept temporarily)
@@ -167,7 +189,8 @@ even count, the mean of the two middle values).
 > uses any of them. Phase 3 changed one value: `/api/analysis` `volatility_pct` (see below).
 > Don't build new features on them; they'll be removed in a later approved phase.
 
-Base URL: the local Flask dev server (`cd backend && python3 app.py`, port 5000).
+Base URL: the local Flask dev server (`cd backend && python3 app.py`, `http://127.0.0.1:5000`,
+or the port in `PORT`). Not available on GitHub Pages.
 Since Phase 2 the data comes from SQLite (`backend/casabourse.db`, read-only, loaded at
 start-up), the same source as v1. Response shapes and field names are unchanged.
 
@@ -214,4 +237,6 @@ Unknown routes outside `/api/v1` return Flask's default HTML 404.
 | Item | Phase |
 |---|---|
 | Removing legacy endpoints (including `prediction_next`) | later approved phase |
-| Debug mode off by default, restricted CORS | 5 |
+
+Implemented in Phase 5 and no longer listed here: debug mode off by default and restricted
+CORS (see *Flask configuration* in §1).

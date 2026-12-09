@@ -109,10 +109,13 @@ def test_analysis_trend_contradicts_negative_return(client):
 
 # ── Cross-cutting behaviour ─────────────────────────────────────────────────
 
-def test_cors_allows_any_origin(client):
-    """Audit P1-5: CORS(app) with defaults accepts every origin."""
+def test_cors_rejects_unknown_origin(client):
+    """Audit P1-5. Phase 5 (approved): CORS used to accept every origin; it is now limited to
+    /api/* and to CASABOURSE_CORS_ORIGINS (default: the local static server).
+    Details in tests/test_phase5_config.py."""
     r = client.get("/api/stocks", headers={"Origin": "http://evil.example"})
-    assert r.headers.get("Access-Control-Allow-Origin") in ("*", "http://evil.example")
+    assert r.status_code == 200
+    assert "Access-Control-Allow-Origin" not in r.headers
 
 
 def test_unknown_route_is_html_404(client):
@@ -121,7 +124,11 @@ def test_unknown_route_is_html_404(client):
     assert r.mimetype == "text/html"
 
 
-def test_debug_flag_hardcoded_in_entrypoint():
-    """Audit P1-5: app.run(debug=True) is hard-coded (static check; the server is not started)."""
+def test_debug_not_hardcoded_in_entrypoint():
+    """Audit P1-5. Phase 5 (approved): app.run(debug=True) was hard-coded; the entry point now
+    takes its options from run_options() (debugger off unless FLASK_DEBUG is set).
+    Static check; the server is not started. Behaviour: tests/test_phase5_config.py."""
     from conftest import BACKEND
-    assert "app.run(debug=True)" in (BACKEND / "app.py").read_text(encoding="utf-8")
+    src = (BACKEND / "app.py").read_text(encoding="utf-8")
+    assert "debug=True" not in src
+    assert "app.run(**run_options())" in src

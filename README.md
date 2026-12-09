@@ -2,6 +2,11 @@
 
 🌐 **Live Demo:** https://aymanbakhouza.github.io/casablanca-stock-analyzer
 
+> ℹ️ **La demo publicada todavía es la versión antigua.** Hasta completar la publicación
+> (Fase 5.5: primero cambiar el origen de GitHub Pages a GitHub Actions y después fusionar en
+> `main`; ese push lanza el workflow que publica el sitio), esa URL sirve la versión anterior
+> de la rama `main`, no la descrita en este README.
+
 Una aplicación web para analizar y visualizar datos de las principales empresas de la **Bolsa de Casablanca (CSE)** con análisis técnico básico.
 
 > ⚠️ **Datos simulados.** Proyecto académico: los precios se generan artificialmente
@@ -22,10 +27,10 @@ Una aplicación web para analizar y visualizar datos de las principales empresas
 
 ## 🛠️ Tech Stack
 
-**Frontend:** HTML5, CSS3, JavaScript, Chart.js  
-**Backend:** Flask (Python), SQLite (fuente de datos de la API), pandas, numpy  
-**Tests:** pytest (+ Node.js opcional para las pruebas del frontend)  
-**Deployment:** GitHub Pages (instantáneas JSON estáticas)  
+**Frontend:** HTML5, CSS3, JavaScript, Chart.js\
+**Backend:** Flask (Python), SQLite (fuente de datos de la API), pandas, numpy\
+**Tests:** pytest + Node.js 24 para las pruebas del frontend (opcional en local, obligatorio en CI)\
+**CI y despliegue:** GitHub Actions (tests y comprobaciones de datos) → GitHub Pages (solo el frontend estático)
 
 ## 📊 Empresas Incluidas
 
@@ -68,30 +73,80 @@ de `<script src="js/api.js">` en la página que quieras probar:
 <script>window.CASABOURSE_API = 'http://127.0.0.1:5000/api/v1';</script>
 ```
 
-No subas ese cambio: en GitHub Pages no hay servidor Flask.
+No subas ese cambio: en GitHub Pages no hay servidor Flask. El navegador solo puede llamar a
+Flask desde un origen permitido. Por defecto son `http://localhost:8000` y
+`http://127.0.0.1:8000`, justo el servidor estático de arriba; para otro puerto u origen, usa
+`CASABOURSE_CORS_ORIGINS` (ver *Variables de entorno*).
 
-**Despliegue en GitHub Pages: limitaciones**
-- Pages publica la rama `main`. Los cambios de otras ramas no aparecen hasta fusionarlos en
-  `main` y subirlos.
-- Los datos son las instantáneas de `data/api/v1/`. Tras cambiar datos o cálculos, regénéralas
-  y súbelas (ver *Instantáneas estáticas*); nada lo hace automáticamente.
+### Despliegue en GitHub Pages
+
+Un único workflow de GitHub Actions (`.github/workflows/ci.yml`) prueba y publica:
+
+1. **`test`** — en cada push, pull request o ejecución manual: tests, comprobación de las
+   instantáneas, validación de datos y reconstrucción completa desde cero.
+2. **`build-site`** — monta el sitio solo con los ficheros del frontend y lo verifica.
+3. **`deploy`** — solo en un push o una ejecución manual sobre `main`, y solo si los dos
+   trabajos anteriores terminan bien. Es el único trabajo con permisos de escritura (Pages).
+
+**Qué se publica en Pages:** las 4 páginas `.html`, `css/`, `js/` y `data/api/v1/`. Nada más:
+ni `backend/` (incluida la base de datos), ni `data/stocks.csv`, ni `scripts/`, `tests/` o
+`docs/`. *No publicado* no significa *privado*: el repositorio es público y todos sus ficheros
+se pueden ver en GitHub; simplemente no forman parte del sitio web.
+
+Notas:
+- Los cambios de otras ramas no aparecen hasta fusionarlos en `main`.
+- Los datos son las instantáneas de `data/api/v1/`. Tras cambiar datos o cálculos, regenéralas
+  y súbelas (ver *Instantáneas estáticas*). CI no las regenera, pero **falla** si no están al día.
 - Chart.js se carga desde jsDelivr, fijado a la versión 4.6.3 con hash de integridad (SRI).
   Sin acceso a jsDelivr, los gráficos no se muestran; el resto de la página sí.
 - Pages guarda los ficheros en caché unos minutos. Justo después de publicar, un navegador
   puede mezclar HTML antiguo con JavaScript nuevo; recargar la página lo corrige.
 
-### Instalación (Python ≥ 3.11)
+Procedimientos (publicación, lista de comprobación, actualización de dependencias y de las
+acciones fijadas por SHA): [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).
+
+### Requisitos
+
+| Herramienta | Versión | Notas |
+|---|---|---|
+| Python | **3.11** | La versión que prueba CI. numpy 2.4 exige ≥ 3.11; otras versiones no se prueban. |
+| Node.js | **24** | Solo para las pruebas del frontend. En local es opcional (sin Node esas pruebas se omiten); en CI es obligatorio. |
+
+### Instalación
 
 ```bash
-python3 -m venv venv && source venv/bin/activate
-pip install -r requirements-dev.txt
+python3.11 -m venv venv && source venv/bin/activate
+python -m pip install -r requirements-dev.txt -c constraints.txt
 ```
+
+`requirements*.txt` dicen *qué* se instala; `constraints.txt` fija la versión exacta de cada
+paquete, también de las dependencias indirectas, para que local y CI usen el mismo entorno.
 
 ### Backend local (Flask API)
 
+> ⚠️ **Flask es solo para desarrollo local.** La web publicada no lo usa: lee las instantáneas
+> estáticas. El servidor escucha solo en `127.0.0.1` y el modo debug está desactivado por defecto.
+
 ```bash
 cd backend
-python3 app.py
+python3 app.py                    # http://127.0.0.1:5000
+```
+
+#### Variables de entorno
+
+| Variable | Por defecto | Uso |
+|---|---|---|
+| `CASABOURSE_DB` | `backend/casabourse.db` | Fichero SQLite que lee la aplicación (lo usan tests y herramientas). |
+| `FLASK_DEBUG` | desactivado | `1`, `true`, `yes` u `on` activan el depurador y la recarga automática. Nunca fuera de tu equipo. |
+| `PORT` | `5000` | Puerto de `python3 app.py` (1–65535). El host es siempre `127.0.0.1`. |
+| `CASABOURSE_CORS_ORIGINS` | `http://localhost:8000,http://127.0.0.1:8000` | Orígenes, separados por comas, que pueden llamar a `/api/*` desde un navegador. |
+
+`CASABOURSE_CORS_ORIGINS` solo admite orígenes exactos (`esquema://host[:puerto]`, http o
+https). Se rechazan comodines (`*`), rutas, credenciales, `?`/`#`, IPv6 literales y puertos
+inválidos: Flask no arranca con un valor inválido. CORS solo se aplica a `/api/*`.
+
+```bash
+PORT=5050 CASABOURSE_CORS_ORIGINS=http://localhost:3000 python3 app.py
 ```
 
 **API v1 (recomendada)** — contrato completo en [`docs/API_CONTRACT.md`](docs/API_CONTRACT.md):
@@ -134,9 +189,12 @@ python3 scripts/db.py status       # versión del esquema y número de filas
 ### Tests y validación de datos
 
 ```bash
-pytest                                                       # suite completa
+python -m pytest                                             # suite completa (como en CI)
 python3 scripts/validate_data.py --db backend/casabourse.db  # informe de calidad (solo lectura)
 ```
+
+Las pruebas del frontend ejecutan los scripts reales con Node. Sin Node se **omiten** en local;
+con `CASABOURSE_REQUIRE_NODE=1` (así se ejecuta CI) **fallan** en lugar de omitirse.
 
 Estado de referencia y problemas conocidos: [`docs/BASELINE.md`](docs/BASELINE.md).
 
@@ -145,6 +203,7 @@ Estado de referencia y problemas conocidos: [`docs/BASELINE.md`](docs/BASELINE.m
 
 ```
 casablanca-stock-analyzer/
+├── .github/workflows/ci.yml   # CI (tests y datos) y despliegue en GitHub Pages
 ├── index.html / stock.html / compare.html / watchlist.html
 ├── css/
 │   ├── style.css
@@ -170,10 +229,14 @@ casablanca-stock-analyzer/
 ├── scripts/
 │   ├── db.py           # migraciones e ingesta
 │   ├── export_static_api.py
+│   ├── build_site.py   # monta y verifica el sitio de GitHub Pages
 │   └── validate_data.py
 ├── tests/
-├── docs/
+├── docs/               # contrato API, pipeline de datos, metodología, despliegue
 ├── fetch_data.py       # genera los datos simulados
+├── requirements.txt / requirements-dev.txt
+├── constraints.txt     # versiones exactas de todas las dependencias
+├── pytest.ini
 └── README.md
 ```
 

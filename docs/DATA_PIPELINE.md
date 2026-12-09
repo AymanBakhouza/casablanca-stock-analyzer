@@ -113,3 +113,22 @@ the SQLite backup API to `backend/backups/` (git-ignored).
 3. Post-check the row count, write the `ingestion_runs` row, then COMMIT. Any exception: ROLLBACK.
 
 Re-ingesting the same file changes nothing (`unchanged = rows in source`).
+
+## Continuous integration (Phase 5)
+
+Every push and pull request runs the whole pipeline again in GitHub Actions
+(`.github/workflows/ci.yml`, job `test`), without writing to the repository:
+
+1. `scripts/export_static_api.py --check`: the committed snapshots match the committed database.
+2. `scripts/validate_data.py --db backend/casabourse.db`: the database passes validation.
+3. Rebuild from scratch in a temporary folder (`$RUNNER_TEMP`):
+   * `fetch_data.py --generated-on <date>`, with the date read from `data/api/v1/meta.json`
+     (`data_generated_on`), never hard-coded;
+   * `cmp` with `data/stocks.csv`: the regenerated CSV must be **byte-identical**;
+   * `scripts/db.py --db <temp> init --csv <temp> --no-backup`: a new database from that CSV;
+   * `scripts/export_static_api.py --check --db <temp>`: it must produce the same JSON.
+4. The working tree must still be clean, ignored files included.
+
+So a change to the generator, the CSV, the database or the export that is not committed
+consistently fails CI, and nothing is deployed. CI never regenerates or commits data: that
+stays a manual step with the commands above. Deployment: [`DEPLOYMENT.md`](DEPLOYMENT.md).

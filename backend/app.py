@@ -1,3 +1,8 @@
+import ipaddress
+import os
+import re
+from urllib.parse import urlsplit
+
 from flask import Flask, jsonify
 from flask_cors import CORS
 import numpy as np
@@ -8,8 +13,90 @@ from routes.api_v1 import register_api_v1
 from models.contract import on_session_calendar
 from services import financial as fin
 
+# ── Configuration (Phase 5) ─────────────────────────────────────────────────
+# Flask is the LOCAL development API; production is the static site on GitHub Pages.
+#   CASABOURSE_CORS_ORIGINS  comma-separated origins allowed to call /api/* from a browser
+#                            (default: the local static server, see DEFAULT_CORS_ORIGINS)
+#   FLASK_DEBUG              1/true/yes/on enables the debugger and reloader (default: off)
+#   PORT                     port for `python3 app.py` (default: 5000); host is always 127.0.0.1
+#   CASABOURSE_DB            database file (backend/paths.py)
+DEFAULT_CORS_ORIGINS = ("http://localhost:8000", "http://127.0.0.1:8000")
+HOST = "127.0.0.1"
+DEFAULT_PORT = 5000
+_TRUE = {"1", "true", "yes", "on"}
+_DEFAULT_PORTS = {"http": 80, "https": 443}
+_HOSTNAME = re.compile(r"^(?!-)[a-z0-9-]{1,63}(?<!-)(\.(?!-)[a-z0-9-]{1,63}(?<!-))*$")
+
+
+def normalize_origin(raw: str) -> str:
+    """One browser origin, scheme://host[:port], normalized; ValueError for anything else.
+
+    Rejected: wildcards, credentials (user@), paths (a single trailing "/" is tolerated),
+    query strings, fragments, schemes other than http/https, IPv6 literals and malformed
+    hosts or ports. A default port (http:80, https:443) is dropped, as browsers send it.
+    """
+    value = raw.strip()
+    if not value or any(ch.isspace() for ch in value):
+        raise ValueError(f"invalid CORS origin {raw!r}: empty or contains spaces")
+    if "*" in value:
+        raise ValueError(f"invalid CORS origin {raw!r}: wildcards are not allowed")
+    if "?" in value or "#" in value:
+        raise ValueError(f"invalid CORS origin {raw!r}: query strings and fragments are not allowed")
+    if value.endswith("/"):
+        value = value[:-1]
+    parts = urlsplit(value)
+    scheme = parts.scheme.lower()
+    if scheme not in _DEFAULT_PORTS or not value.lower().startswith(scheme + "://"):
+        raise ValueError(f"invalid CORS origin {raw!r}: scheme must be http:// or https://")
+    if "@" in parts.netloc:
+        raise ValueError(f"invalid CORS origin {raw!r}: credentials are not allowed")
+    if parts.path:
+        raise ValueError(f"invalid CORS origin {raw!r}: paths are not allowed")
+    if "[" in parts.netloc or "]" in parts.netloc:
+        raise ValueError(f"invalid CORS origin {raw!r}: IPv6 literals are not supported")
+    host = (parts.hostname or "").lower()
+    if not _HOSTNAME.match(host):
+        raise ValueError(f"invalid CORS origin {raw!r}: malformed host")
+    if host.replace(".", "").isdigit():
+        try:
+            ipaddress.IPv4Address(host)
+        except ValueError:
+            raise ValueError(f"invalid CORS origin {raw!r}: malformed IPv4 address") from None
+    if parts.netloc.endswith(":"):
+        raise ValueError(f"invalid CORS origin {raw!r}: empty port")
+    try:
+        port = parts.port
+    except ValueError:
+        raise ValueError(f"invalid CORS origin {raw!r}: malformed port") from None
+    if port is not None and not 1 <= port <= 65535:
+        raise ValueError(f"invalid CORS origin {raw!r}: port out of range")
+    if port is None or port == _DEFAULT_PORTS[scheme]:
+        return f"{scheme}://{host}"
+    return f"{scheme}://{host}:{port}"
+
+
+def cors_origins(env=os.environ) -> list[str]:
+    """Allowed origins from CASABOURSE_CORS_ORIGINS, or the defaults when unset/empty."""
+    raw = env.get("CASABOURSE_CORS_ORIGINS", "")
+    entries = [e for e in raw.split(",") if e.strip()]
+    if not entries:
+        return list(DEFAULT_CORS_ORIGINS)
+    return list(dict.fromkeys(normalize_origin(e) for e in entries))
+
+
+def run_options(env=os.environ) -> dict:
+    """Arguments for app.run(): never on the network, debugger off unless FLASK_DEBUG is set."""
+    debug = env.get("FLASK_DEBUG", "").strip().lower() in _TRUE
+    raw_port = env.get("PORT", "").strip() or str(DEFAULT_PORT)
+    if not raw_port.isdigit() or not 1 <= int(raw_port) <= 65535:
+        raise ValueError(f"invalid PORT {raw_port!r}: expected an integer from 1 to 65535")
+    return {"host": HOST, "port": int(raw_port), "debug": debug}
+
+
 app = Flask(__name__)
-CORS(app)
+# CORS only for the API, only for the configured origins; no credentials, and no CORS
+# headers on requests without an Origin header.
+CORS(app, resources={r"/api/*": {"origins": cors_origins()}}, always_send=False)
 
 # Single source of truth: the SQLite database (read-only here). It is created and
 # filled from data/stocks.csv by `python scripts/db.py init` (see docs/DATA_PIPELINE.md).
@@ -69,4 +156,4 @@ def get_analysis(ticker):
     })
 
 if __name__ == '__main__':
-    app.run(debug=True)
+    app.run(**run_options())

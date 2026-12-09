@@ -83,6 +83,9 @@ def run_js():
     """Run a snippet against an existing frontend script via tests/js/harness.mjs."""
     node = shutil.which("node")
     if node is None:
+        # CI sets CASABOURSE_REQUIRE_NODE=1 so the frontend tests can never be skipped silently.
+        if os.environ.get("CASABOURSE_REQUIRE_NODE") == "1":
+            pytest.fail("node is required (CASABOURSE_REQUIRE_NODE=1) but is not installed")
         pytest.skip("node is not installed")
 
     def _run(script: str, snippet: str, fetch_override: Path | None = None):
